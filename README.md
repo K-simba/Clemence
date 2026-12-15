@@ -19,7 +19,10 @@ Aucun téléchargement ni installation.
 - Duels avec phases, potions, coffres, pages de journal et flashbacks
 - 3 fins : pacifiste, silence, neutre
 - Musique et bruitages générés en direct par le jeu
-- Sauvegarde automatique dans le navigateur
+- 3 difficultés : Facile, Normal, Cauchemar
+- 7 armes à trouver dans les coffres
+- Tutoriel au premier lancement
+- Sauvegarde automatique, avec code de secours à exporter / importer
 
 ---
 
