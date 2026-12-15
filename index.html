@@ -218,14 +218,14 @@ let AC=null,master,musBus,musF,sfxG,noiseBuf,muted=false,song=null,step=0,nextT=
 function initAudio(){
   if(AC)return;
   try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null;return}
-  master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);
-  const comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3.5;comp.connect(master);
+  master=AC.createGain();master.gain.value=.85;const lim=AC.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;master.connect(lim);lim.connect(AC.destination);
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.2;comp.connect(master);
   const conv=AC.createConvolver(),len=Math.floor(AC.sampleRate*3.2),ir=AC.createBuffer(2,len,AC.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
   conv.buffer=ir;const revOut=AC.createGain();revOut.gain.value=.55;conv.connect(revOut);revOut.connect(comp);
-  musBus=AC.createGain();musBus.gain.value=.6;musF=AC.createBiquadFilter();musF.type='lowpass';musF.frequency.value=18000;
+  musBus=AC.createGain();musBus.gain.value=MV();musF=AC.createBiquadFilter();musF.type='lowpass';musF.frequency.value=18000;
   musBus.connect(musF);musF.connect(comp);const ms=AC.createGain();ms.gain.value=.5;musF.connect(ms);ms.connect(conv);
-  sfxG=AC.createGain();sfxG.gain.value=.7;sfxG.connect(comp);const ss=AC.createGain();ss.gain.value=.22;sfxG.connect(ss);ss.connect(conv);
+  sfxG=AC.createGain();sfxG.gain.value=.7;const sHP=AC.createBiquadFilter();sHP.type='highpass';sHP.frequency.value=110;sfxG.connect(sHP);sHP.connect(comp);const ss=AC.createGain();ss.gain.value=.22;sfxG.connect(ss);ss.connect(conv);
   noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
   setInterval(sched,25);
 }
@@ -305,7 +305,9 @@ const SONGS={
     if(i==0){if(m<.5)choir(t,c.map(x=>x+12),sp*16,.15);else strings(t,c.map(x=>x+12),sp*16,.065)}
     if(m>=.5&&i%4==0)harp(t,c[(i>>2)%3]+24,.08)}}
 };
-function setSong(n){const s=n?SONGS[n]:null;if(song===s)return;song=s;step=0;if(AC)nextT=AC.currentTime+.1}
+const SV={arena:1.4,duel:.85,boss:.9,title:1,over:1};let songN=null;function MV(){return .6*(SV[songN]||1)}
+function setMus(v){if(!musBus)return;musBus.gain.cancelScheduledValues(AC.currentTime);musBus.gain.setValueAtTime(v,AC.currentTime)}
+function setSong(n){const s=n?SONGS[n]:null;if(song===s)return;song=s;songN=n;step=0;if(AC){nextT=AC.currentTime+.1;if(mode!='pause'){musBus.gain.cancelScheduledValues(AC.currentTime);musBus.gain.setTargetAtTime(MV(),AC.currentTime,.3)}}}
 function sched(){if(!AC)return;const low=(mode=='arena'||mode=='duel')&&P&&P.hp/P.max<.3;musF.frequency.setTargetAtTime(low?650:18000,AC.currentTime,.25);
   if(!song||muted)return;if(nextT<AC.currentTime-.2)nextT=AC.currentTime+.05;
   while(nextT<AC.currentTime+.15){const sp=60/song.bpm/4,i=step%16;song.play(nextT,Math.floor(step/16)%8,i,sp);if(low&&i%8==0)heartbeat(nextT);step++;nextT+=sp}}
@@ -314,11 +316,11 @@ function sw(type,f1,f2,dur,pk,dl=0){if(!AC||muted)return;const t=AC.currentTime+
 function nz(dur,pk,f,type,dl=0){if(!AC||muted)return;nz2(AC.currentTime+dl,dur,pk,f,sfxG,type)}
 const MOTIF={luciole:[bellI,[88,91,93,96]],armure:[(t,n,v,d)=>brass(t,n,.25,.08,d),[50,55,57,62]],miroir:[(t,n,v,d)=>ether(t,n,.3,.07,d),[84,83,79,76]],lapin:[marimba,[67,71,74,79]],bulle:[(t,n,v,d)=>mbox(t,n,.15,d),[81,79,76,72]],cloche:[bellI,[72,79,84,79]],champi:[marimba,[72,76,79,84]],fantome:[(t,n,v,d)=>ether(t,n,.35,.08,d),[79,77,76,72]],braise:[crackle,[69,72,76,81]],givre:[bellI,[88,84,79,76]],caillou:[(t,n,v,d)=>bassI(t,n,.3,.3,d),[45,52,57,64]],chouette:[(t,n,v,d)=>flute(t,n,.3,.09,d),[76,79,81,79]],reine:[harp,[72,76,79,84,88,91]],roulette:[bellI,[76,80,83,88]],cypher:[(t,n,v,d)=>ether(t,n,.3,.08,d),[72,79,84,91]],malakor:[(t,n,v,d)=>brass(t,n,.3,.1,d),[48,55,60,67]],cobalt:[harp,[64,67,71,76,79]]};
 function motif(k,dl=0){if(!AC||muted||!MOTIF[k])return;const[f,ns]=MOTIF[k],t=AC.currentTime+dl;ns.forEach((n,i)=>f(t+i*.2,n,undefined,sfxG))}
-let gemC=0,gemT=0,lastGem=0;
+let gemC=0,gemT=0,lastGem=0,lastBoom=0;const PENT=[69,72,74,76,79,81,84,86,88];
 const sfx={
-  shot:()=>sw('triangle',1100,520,.07,.04),
-  hit:()=>sw('square',260,110,.05,.03),
-  kill:()=>{sw('triangle',520,80,.14,.06);nz(.07,.045,2500)},
+  shot:()=>{const n=PENT[Math.floor(Math.random()*3)+4];sw('triangle',mf(n+12),mf(n+12)*.94,.05,.022)},
+  hit:()=>nz(.03,.03,3500),
+  kill:()=>{const n=PENT[Math.floor(Math.random()*PENT.length)];sw('triangle',mf(n),mf(n)*.97,.09,.045);nz(.05,.03,3000)},
   hurt:()=>{sw('sawtooth',240,70,.22,.12);nz(.1,.08,800,'lowpass')},
   gem:()=>{if(T-gemT>.6)gemC=0;gemT=T;if(T-lastGem<.03)return;lastGem=T;const n=72+[0,2,4,7,9,12,14,16,19,21,24][Math.min(gemC++,10)];sw('sine',mf(n),mf(n)*1.02,.09,.05)},
   levelup:()=>{if(!AC||muted)return;const t=AC.currentTime;[72,76,79,84].forEach((n,k)=>bellI(t+k*.07,n+12,.08,sfxG))},
@@ -332,7 +334,7 @@ const sfx={
   soul:()=>{sw('square',160,55,.18,.11);nz(.08,.07,1200)},
   boss:()=>{sw('sawtooth',110,52,1.4,.14);sw('sawtooth',165,78,1.4,.09)},
   nova:()=>{sw('sine',200,900,.3,.05);nz(.3,.04,3000)},
-  boom:()=>{nz(.25,.09,600,'lowpass');sw('sine',150,40,.25,.09)},
+  boom:()=>{if(T-lastBoom<.12)return;lastBoom=T;nz(.2,.07,500,'bandpass');sw('sine',mf(57),mf(45),.2,.07)},
   blip:k=>{const f={valen:300,asteria:520,remy:380,gideon:190,roulette:600,cypher:720,malakor:140,cobalt:240,reine:470,elyra:560}[k]||420;sw('square',f,f*1.02,.035,.022)},
   riser:()=>{sw('sawtooth',70,700,1.3,.07);nz(1.3,.06,900,'bandpass')},
   chest:()=>{if(!AC||muted)return;const t=AC.currentTime;[67,72,76,79,84].forEach((n,k)=>bellI(t+k*.06,n+12,.09,sfxG))},
@@ -867,7 +869,7 @@ $('achb').addEventListener('click',()=>{sfx.tap();openAch()});
 $('achx').addEventListener('click',()=>{$('achv').classList.remove('on');$('title').classList.add('on')});
 
 /* ---------- ACCUEIL : options, crédits ---------- */
-const VERSION='1.9',VNAME='Pixels de minuit';
+const VERSION='1.9.1',VNAME='Pixels de minuit';
 let OPT={shake:true,diff:'normal',q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('epargnes_opt')||'{}'))}catch(e){}
 if(OPT.q=='haute')OPT.q='ultra';if(OPT.diff=='facile')OPT.diff='normal';
 function setQL(q){QL=q;LQ=q==0;lowT=0;fEma=16;resize();if(typeof vig!=='undefined'&&vig)makeVig()}
@@ -892,17 +894,17 @@ for(const b of $('tmenu').children)b.addEventListener('pointerenter',()=>{for(co
 
 /* ---------- PAUSE ---------- */
 let pauseFrom=null;
-function pauseGame(){if(mode!='arena'&&mode!='duel')return;pauseFrom=mode;mode='pause';joy=null;drag=null;if(musBus)musBus.gain.value=.2;
+function pauseGame(){if(mode!='arena'&&mode!='duel')return;pauseFrom=mode;mode='pause';joy=null;drag=null;setMus(.2);
   const own=Object.keys(st.w).map(k=>WEAP[k].n+' niv. '+st.w[k]).join(', ')||'aucune';
   $('pzinfo').textContent=HEROES[heroK].name+' · '+fmt(T)+' · niveau '+P.lvl+' · armée '+AL.length+' · potions '+INV.length+'\nArmes trouvées : '+own;
   $('pzinfo').style.whiteSpace='pre-line';$('pzsnd').textContent='Son : '+(muted?'non':'oui');$('pz').classList.add('on')}
-function resumeGame(){if(mode!='pause')return;$('pz').classList.remove('on');mode=pauseFrom;pauseFrom=null;if(musBus)musBus.gain.value=.6;last=performance.now()}
+function resumeGame(){if(mode!='pause')return;$('pz').classList.remove('on');mode=pauseFrom;pauseFrom=null;setMus(MV());last=performance.now()}
 $('pause').addEventListener('click',()=>{sfx.tap();mode=='pause'?resumeGame():pauseGame()});
 $('pzgo').addEventListener('click',()=>{sfx.tap();resumeGame()});
 $('pzsnd').addEventListener('click',()=>{$('mute').click();$('pzsnd').textContent='Son : '+(muted?'non':'oui')});
 $('pzbest').addEventListener('click',()=>{sfx.tap();$('pz').classList.remove('on');openBest()});
-$('pzre').addEventListener('click',()=>{$('pz').classList.remove('on');if(musBus)musBus.gain.value=.6;duel=null;bar(null);mode='title';openSquad()});
-$('pzquit').addEventListener('click',()=>{$('pz').classList.remove('on');if(musBus)musBus.gain.value=.6;duel=null;bar(null);mode='title';$('title').classList.add('on');setSong('title')});
+$('pzre').addEventListener('click',()=>{$('pz').classList.remove('on');setMus(MV());duel=null;bar(null);mode='title';openSquad()});
+$('pzquit').addEventListener('click',()=>{$('pz').classList.remove('on');setMus(MV());duel=null;bar(null);mode='title';$('title').classList.add('on');setSong('title')});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
 
 /* ---------- CONTRÔLES ---------- */
