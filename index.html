@@ -108,7 +108,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bcard.sel{border-color:var(--gold);background:#2e2560}
 </style>
 <div id="bst" class="ov"><h2>Bestiaire</h2><p id="bstc"></p><div id="bgrid" class="bgrid"></div><button id="bstx">Retour</button></div>
-<div id="sq" class="ov"><h2>Ton équipe</h2><h3 class="sub">Héros</h3><div id="hgrid" class="hgrid"></div><h3 class="sub" id="sqh">Escouade · jusqu'à 2 monstres épargnés (chacun ajoute son instrument à la musique)</h3><div id="sgrid" class="bgrid"></div><h3 class="sub">Difficulté</h3><div class="diffrow" id="diffr"><button data-d="facile">Facile</button><button data-d="normal">Normal</button><button data-d="cauchemar">Cauchemar</button></div><div id="diffd"></div><button id="sgo" class="big">Partir</button></div>
+<div id="sq" class="ov"><h2>Ton équipe</h2><h3 class="sub">Héros</h3><div id="hgrid" class="hgrid"></div><h3 class="sub" id="sqh">Escouade · jusqu'à 2 monstres épargnés (chacun ajoute son instrument à la musique)</h3><div id="sgrid" class="bgrid"></div><h3 class="sub">Difficulté</h3><div class="diffrow" id="diffr"><button data-d="normal">Normal</button><button data-d="cauchemar">Cauchemar</button></div><div id="diffd"></div><button id="sgo" class="big">Partir</button></div>
 <style>
 .sub{margin:6px 0 0;font-size:15px;color:#cfc8f5;font-weight:500;max-width:440px}
 .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(440px,100%)}
@@ -474,7 +474,7 @@ let SAVE={spared:{},seen:{}};
 try{const o=JSON.parse(localStorage.getItem('epargnes_save')||'{}');if(o.spared)SAVE.spared=o.spared;if(o.seen)SAVE.seen=o.seen;if(o.introH)SAVE.introH=o.introH;if(o.fb)SAVE.fb=o.fb;if(o.ach)SAVE.ach=o.ach;if(o.played)SAVE.played=o.played;if(o.pages)SAVE.pages=o.pages;if(o.meet)SAVE.meet=o.meet}catch(e){}
 SAVE.hero=(()=>{try{return JSON.parse(localStorage.getItem('epargnes_save')||'{}').hero}catch(e){}})()||'valen';heroK=SAVE.hero;
 function save(){try{localStorage.setItem('epargnes_save',JSON.stringify(SAVE))}catch(e){}}
-const DIFF={facile:{n:'Facile',d:'Monstres plus faibles, moins nombreux. Idéal pour découvrir l\'histoire.',hp:.65,dmg:.6,spawn:.7,df:.8,xp:.85},normal:{n:'Normal',d:'L\'expérience prévue.',hp:1,dmg:1,spawn:1,df:1,xp:1},cauchemar:{n:'Cauchemar',d:'Nuées plus denses et plus féroces. Pour ceux qui n\'ont plus peur.',hp:1.45,dmg:1.4,spawn:1.35,df:1.18,xp:1.08}};
+const DIFF={normal:{n:'Normal',d:'L\'expérience prévue.',hp:1,dmg:1,spawn:1,df:1,xp:1},cauchemar:{n:'Cauchemar',d:'Nuées plus denses et plus féroces. Pour ceux qui n\'ont plus peur.',hp:1.45,dmg:1.4,spawn:1.35,df:1.18,xp:1.08}};
 const DF=()=>DIFF[OPT.diff]||DIFF.normal;
 const UP=[
   {n:'Tir rapide',d:'Cadence de tir +20 %',f:()=>st.fireCd*=.8},
@@ -493,7 +493,7 @@ let combo=0,comboT=-9,waveT=45,talkT=6,dustT=0,openedC=0,runSp=new Set(),CHE=[],
 const keys={};
 function reset(){
   P={x:0,y:0,hp:100,max:100,spd:150,inv:0,lvl:1,xp:0,next:5,mag:70,fx:1};
-  st={fireCd:.65,fireT:.3,dmg:10,multi:1,orbit:0,oa:0,area:1,w:{},wt:{}};CHE=[];INV=[];nextChest=25;combo=0;comboT=-9;waveT=45;talkT=6;openedC=0;runSp=new Set();
+  st={fireCd:.65,fireT:.3,dmg:10,multi:1,orbit:0,oa:0,area:1,w:{},wt:{}};CHE=[];INV=[];nextChest=25;combo=0;comboT=-9;waveT=60;talkT=6;openedC=0;runSp=new Set();
   E=[];SH=[];G=[];FX=[];AL=[];ZN=[];T=0;killedE=0;sparedE=0;kills=0;nextElite=20;eliteIdx=0;bossSpawned=false;bossIdx=0;bossDone=false;spawnT=1;duel=null;shake=0;
   banner={t:'Survis… et choisis qui épargner.',life:3};
 }
@@ -608,7 +608,7 @@ function updA(dt){
   for(const f of FX){f.life-=dt;if(f.star&&f.life<=0&&!f.done){f.done=1;for(const e of E)if(!e.elite&&(e.x-f.tx)**2+(e.y-f.ty)**2<f.R*f.R)hurtE(e,f.dmg);ring(f.tx,f.ty,f.R,'#fff0a8');burst(f.tx,f.ty,'#ffe9a0',5)}if(!f.ring&&!f.star){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.92;f.vy*=.92}}
   FX=FX.filter(f=>f.life>0);if(FX.length>(LQ?180:300))FX.splice(0,FX.length-(LQ?180:300));
 
-  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.2,.6-T/300);const n=Math.max(1,Math.round((1+Math.floor(T/40)+(T<45?1:0))*DF().spawn));for(let i=0;i<n&&E.length<(LQ?180:260);i++)spawn()}
+  spawnT-=dt;if(spawnT<=0){const rp=Math.min(1,.25+.75*T/60);spawnT=Math.max(.2,.6-T/300)*(2-rp);const n=Math.max(1,Math.round((1+Math.floor(T/40)+(T<45?1:0))*DF().spawn*rp));for(let i=0;i<n&&E.length<(LQ?180:260);i++)spawn()}
   if(T>=nextElite&&!E.some(e=>e.elite)){spawnElite(pickElite());nextElite=T+35}
   if(bossIdx<BOSS_T.length&&T>=BOSS_T[bossIdx][0]&&!E.some(e=>e.elite&&MON[e.elite].boss)){const k=BOSS_T[bossIdx++][1];bossSpawned=true;spawnElite(k);banner={t:MON[k].name+' approche…',life:3.5};sfx.boss();setSong('boss')}
   if(banner){banner.life-=dt;if(banner.life<=0)banner=null}
@@ -635,7 +635,7 @@ function box(){if(duelLand()){const SW=W-224,w=Math.min(SW*.52,380),h=Math.min(2
   return shrinkB({x:(W-w)/2,y:Math.max(H*.38,ey+duelHalf()+58),w,h})}
 let NOSHR=0;function shrinkB(b){const d=duel;if(NOSHR||!d||d.phase!='dodge'||!d.bk)return b;const nw=b.w*d.bk.x,nh=b.h*d.bk.y;return{x:b.x+(b.w-nw)/2,y:b.y+(b.h-nh)/2,w:nw,h:nh}}
 function duelScale(){if(duelLand())return Math.min(duel&&duel.m.boss?3.4:2.8,H/150);return Math.min(duel&&duel.m.boss?4.4:3.6,H/170)}
-function startDuel(e){const m=MON[e.elite];mode='duel';joy=null;SAVE.seen[e.elite]=1;save();
+function startDuel(e){const m=MON[e.elite];if(!IMG[e.elite+'_s']&&MDRAW[e.elite])for(let i=0;i<32;i++)monDuel(e.elite,i/8);mode='duel';joy=null;SAVE.seen[e.elite]=1;save();
   duel={ph:1,turn:0,shield:0,slow:0,flash:0,k:e.elite,m,ent:e,hp:m.hp,max:m.hp,mercy:0,phase:'intro',pt:0,text:'* '+m.name+' te barre la route !',tt:0,bul:[],soul:{x:0,y:0},sinv:0,spT:0,sa:0,angry:false,last:-1,shake:0,cur:0,dmgTxt:null,res:null};
   sfx.duel();setSong(m.boss?'boss':'duel');bar([])}
 function menu(){const d=duel;hint('duel','<b>Duel !</b> <b>Combattre</b> blesse. <b>Agir</b> fait monter la <b>Clémence</b>. À 100 %, choisis <b>Épargner</b> : il deviendra ton allié.');if(INV.length)hint('pot','Tes potions sont dans <b>Objet</b>. Garde-les pour les boss !');setPhase('menu',d.mercy>=100?'* '+d.m.name+' semble prêt à te suivre. Épargne-le !':'* '+d.m.hint);
@@ -867,9 +867,9 @@ $('achb').addEventListener('click',()=>{sfx.tap();openAch()});
 $('achx').addEventListener('click',()=>{$('achv').classList.remove('on');$('title').classList.add('on')});
 
 /* ---------- ACCUEIL : options, crédits ---------- */
-const VERSION='1.8.1',VNAME='Cœur serré';
+const VERSION='1.9',VNAME='Pixels de minuit';
 let OPT={shake:true,diff:'normal',q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('epargnes_opt')||'{}'))}catch(e){}
-if(OPT.q=='haute')OPT.q='ultra';
+if(OPT.q=='haute')OPT.q='ultra';if(OPT.diff=='facile')OPT.diff='normal';
 function setQL(q){QL=q;LQ=q==0;lowT=0;fEma=16;resize();if(typeof vig!=='undefined'&&vig)makeVig()}
 QL={eco:0,pixel:1}[OPT.q]??2;LQ=QL==0;resize();
 function applyQ(){setQL({eco:0,pixel:1,ultra:2}[OPT.q]??2)}
@@ -1089,7 +1089,8 @@ function beginWorld(){cx=BX;cx.setTransform(WS,0,0,WS,0,0);cx.imageSmoothingEnab
 function endWorld(){cx=MAIN;MAIN.imageSmoothingEnabled=false;MAIN.drawImage(buf,0,0,buf.width/WS,buf.height/WS);MAIN.imageSmoothingEnabled=true}
 function drawMon(k,x,y,s,t){const sm=IMG[k+'_s'];if(sm){const img=s>=2?IMG[k+'_b']:sm;if(!img.complete)return;const f=s>=2?1:48*clamp(s/1.8,.5,1)/img.height;const br=1+Math.sin(t*2.2+x*.01)*.025,w=img.width*PX*f,h=img.height*PX*f*br,by=Math.sin(t*2.5+x*.01)*3;cx.imageSmoothingEnabled=f!==1;cx.imageSmoothingQuality='high';cx.drawImage(img,Math.round(x-w/2),Math.round(y+h*(1/br)/2-h+by),w,h);cx.imageSmoothingEnabled=true;return}
 if(s<2){const c=monSpr(k,Math.max(8,Math.round(20*s)),Math.floor(t*4)%2),w=c.width*PX,h=c.height*PX,by=Math.sin(t*5+x*.01)*2;cx.imageSmoothingEnabled=false;cx.drawImage(c,Math.round(x-w/2),Math.round(y-h/2+by),w,h);cx.imageSmoothingEnabled=true;return}
-  cx.save();cx.translate(x,y+Math.sin(t*5+x*.01)*1.2);cx.scale(s,s);MDRAW[k](cx,t);cx.restore()}
+  {const c=monDuel(k,t),sc=s*40/48,w=c.width*sc,h=c.height*sc,by=Math.sin(t*5+x*.01)*1.2;cx.imageSmoothingEnabled=false;cx.drawImage(c,Math.round(x-w/2),Math.round(y-h/2+by),w,h);cx.imageSmoothingEnabled=true}}
+function monDuel(k,t){const fi=((Math.floor(t*8)%32)+32)%32,key=k+'_D'+fi;return MSPR[key]||(MSPR[key]=pixelize(g=>MDRAW[k](g,fi/8),48))}
 const MSPR={};
 function monSpr(k,size,fr){const key=k+size+'_'+fr;return MSPR[key]||(MSPR[key]=pixelize(g=>{if(k=='reine')g.scale(.8,.8);MDRAW[k](g,fr?1.45:1.2)},size))}
 const HCOL={valen:'#7ff4ff',asteria:'#ff7ae0',remy:'#e8e4ff',gideon:'#b48cff'};
