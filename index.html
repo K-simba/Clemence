@@ -640,10 +640,12 @@ function duelScale(){if(duelLand())return Math.min(duel&&duel.m.boss?3.4:2.8,H/1
 function startDuel(e){const m=MON[e.elite];if(!IMG[e.elite+'_s']&&MDRAW[e.elite])for(let i=0;i<32;i++)monDuel(e.elite,i/8);mode='duel';joy=null;SAVE.seen[e.elite]=1;save();
   duel={ph:1,turn:0,shield:0,slow:0,flash:0,k:e.elite,m,ent:e,hp:m.hp,max:m.hp,mercy:0,phase:'intro',pt:0,text:'* '+m.name+' te barre la route !',tt:0,bul:[],soul:{x:0,y:0},sinv:0,spT:0,sa:0,angry:false,last:-1,shake:0,cur:0,dmgTxt:null,res:null};
   sfx.duel();setSong(m.boss?'boss':'duel');bar([])}
-function menu(){const d=duel;hint('duel','<b>Duel !</b> <b>Combattre</b> blesse. <b>Agir</b> fait monter la <b>Clémence</b>. À 100 %, choisis <b>Épargner</b> : il deviendra ton allié.');if(INV.length)hint('pot','Tes potions sont dans <b>Objet</b>. Garde-les pour les boss !');setPhase('menu',d.mercy>=100?'* '+d.m.name+' semble prêt à te suivre. Épargne-le !':'* '+d.m.hint);
+function menu(){const d=duel;d.endure=0;hint('duel','<b>Duel !</b> <b>Combattre</b> blesse. <b>Agir</b> fait monter la <b>Clémence</b>. À 100 %, choisis <b>Épargner</b> : il deviendra ton allié.');if(INV.length)hint('pot','Tes potions sont dans <b>Objet</b>. Garde-les pour les boss !');setPhase('menu',d.mercy>=100?'* '+d.m.name+' semble prêt à te suivre. Épargne-le !':'* '+d.m.hint);
   bar([['Combattre',fight],['Agir',acts],['Objet',items],['Épargner',spare,d.mercy>=100?'ready':'']])}
 function observe(){const d=duel;d.text='* '+d.m.name+' · PV '+Math.ceil(d.hp)+'/'+d.max+' · Clémence '+d.mercy+' %\n* '+d.m.ally;d.tt=0}
-function acts(){duel.text='* Que veux-tu faire ?';duel.tt=0;bar([['Observer',observe]].concat(duel.m.acts.map((a,i)=>[a[0],()=>doAct(i)])).concat([['Retour',menu]]))}
+function acts(){duel.text='* Que veux-tu faire ?';duel.tt=0;bar([['Observer',observe],['Endurer',endure]].concat(duel.m.acts.map((a,i)=>[a[0],()=>doAct(i)])).concat([['Retour',menu]]))}
+function endure(){const d=duel,before=P.hp,h=Math.max(4,Math.round(P.max*rnd(.06,.16)));P.hp=Math.min(P.max,P.hp+h);const got=Math.round(P.hp-before);d.endure=1;sfx.potion();burst(P.x,P.y-10,'#ff8fa0',6);
+  setPhase('say','* '+(heroK=='gideon'?'Gideon lève sa garde et reprend son souffle.':heroK=='remy'?'Remy respire un grand coup. Pas question de tomber ici.':heroK=='asteria'?'Asteria murmure un sort de réconfort.':'Valen serre son écharpe et tient bon.')+'\n* '+(got>0?'Tu récupères '+got+' PV. ':'Tes PV sont déjà au maximum. ')+'Tu encaisseras mieux la prochaine attaque.');bar([])}
 function items(){const d=duel;if(!INV.length){d.text='* Ton sac est vide. Les coffres de la forêt cachent des potions.';d.tt=0;return}const cnt={};for(const p of INV)cnt[p]=(cnt[p]||0)+1;d.text='* Quelle potion ?';d.tt=0;bar(Object.keys(cnt).map(k=>[POT[k].n+' ×'+cnt[k],()=>usePot(k)]).concat([['Retour',menu]]))}
 function usePot(k){const d=duel;if(d.m.boss)unlock('potion');INV.splice(INV.indexOf(k),1);sfx.potion();let t;
   if(k=='soin'){const h=Math.round(P.max*.4);P.hp=Math.min(P.max,P.hp+h);t='Tu bois la potion de soin. +'+h+' PV.'}
@@ -721,14 +723,14 @@ function pattern(dt){const d=duel,b=box(),f=d.df*(d.angry?1.2:1),sl=d.slow?.6:1,
 function updD(dt){const d=duel;if(!d)return;d.pt+=dt;d.tt+=dt*85;if(d.shake>0)d.shake-=dt;if(d.dmgTxt)d.dmgTxt.t-=dt*1.2;
   if(d.phase=='intro'){if(d.pt>.8)menu()}
   else if(d.phase=='fight'){d.cur+=dt/1.05;if(d.cur>=1){sfx.miss();setPhase('say','* Raté… tu as frappé dans le vide.');bar([])}}
-  else if(d.phase=='say'){if(d.pt>1.15)startDodge()}
+  else if(d.phase=='say'){if(d.pt>Math.max(1.15,d.text.length/85+.7))startDodge()}
   else if(d.phase=='end'){if(d.pt>2.6)exitDuel()}
   else if(d.phase=='dodge'){const b0=box(),s=d.soul;if(d.bk&&d.bkT){const ox=d.bk.x,oy=d.bk.y;d.bk.x+=(d.bkT.x-d.bk.x)*Math.min(1,dt*3.5);d.bk.y+=(d.bkT.y-d.bk.y)*Math.min(1,dt*3.5);const b1=box();s.x+=(b0.x-b1.x);s.y+=(b0.y-b1.y);if(d.pt>d.bkN){d.bkN=d.pt+rnd(1.6,2.6);d.bkT=Math.random()<.25?{x:1,y:1}:{x:rnd(.36,.85),y:rnd(.4,.85)};sfx.tap()}}const b=box();
     const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.q||keys.a?1:0),ky=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.z||keys.w?1:0);
     s.x=clamp(s.x+kx*170*dt,8,b.w-8);s.y=clamp(s.y+ky*170*dt,8,b.h-8);
     pattern(dt);if(d.sinv>0)d.sinv-=dt;const sx=b.x+s.x,sy=b.y+s.y;
     for(const u of d.bul){u.age+=dt;if(u.h){const a=Math.atan2(sy-u.y,sx-u.x);u.vx+=Math.cos(a)*140*dt;u.vy+=Math.sin(a)*140*dt;const v=Math.hypot(u.vx,u.vy);if(v>120){u.vx*=120/v;u.vy*=120/v}if(u.age>3.5)u.dead=1}if(u.g)u.vy+=u.g*dt;const pu=d.m.boss?1:1+.45*Math.sin(d.pt*2.6+u.ph*.3);u.x0+=u.vx*dt*pu;u.y0+=u.vy*dt*pu;u.x=u.w==2?u.x0+Math.sin(u.age*3+u.ph)*16:u.x0;u.y=u.w==1?u.y0+Math.sin(u.age*5+u.ph)*(u.amp||18):u.y0;
-      if(d.sinv<=0&&(u.x-sx)**2+(u.y-sy)**2<(u.r+4)**2){u.dead=1;if(d.shield>0){d.shield--;d.sinv=.6;sfx.chime();continue}d.sinv=.9;P.hp-=Math.round(((d.m.boss?11:7)+2*(d.ph-1))*DF().dmg);sfx.soul();if(P.hp<=0){P.hp=0;gameOver();return}}}
+      if(d.sinv<=0&&(u.x-sx)**2+(u.y-sy)**2<(u.r+4)**2){u.dead=1;if(d.shield>0){d.shield--;d.sinv=.6;sfx.chime();continue}d.sinv=.9;P.hp-=Math.round(((d.m.boss?11:7)+2*(d.ph-1))*DF().dmg*(d.endure?.6:1));sfx.soul();if(P.hp<=0){P.hp=0;gameOver();return}}}
     d.bul=d.bul.filter(u=>!u.dead&&(u.age<1.6||u.x>b.x-40&&u.x<b.x+b.w+40&&u.y>b.y-40&&u.y<b.y+b.h+40));
     if(d.pt>=(d.m.boss?5.5:3.4)+.4*(d.ph-1)){d.angry=false;d.slow=0;menu()}}}
 function exitDuel(){const d=duel,e=d.ent;e.dead=true;
@@ -869,7 +871,7 @@ $('achb').addEventListener('click',()=>{sfx.tap();openAch()});
 $('achx').addEventListener('click',()=>{$('achv').classList.remove('on');$('title').classList.add('on')});
 
 /* ---------- ACCUEIL : options, crédits ---------- */
-const VERSION='1.9.1',VNAME='Pixels de minuit';
+const VERSION='1.10',VNAME='Endurer';
 let OPT={shake:true,diff:'normal',q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('epargnes_opt')||'{}'))}catch(e){}
 if(OPT.q=='haute')OPT.q='ultra';if(OPT.diff=='facile')OPT.diff='normal';
 function setQL(q){QL=q;LQ=q==0;lowT=0;fEma=16;resize();if(typeof vig!=='undefined'&&vig)makeVig()}
