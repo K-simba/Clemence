@@ -716,7 +716,7 @@ const P_={
 };
 function patName(){const d=duel,A=PATS[d.k]||[['spores']],L=A[Math.min(d.ph,A.length)-1];return L[d.turn%L.length]}
 function startDodge(){const d=duel,th=PHT[d.k];if(th&&d.ph-1<th.length){const prog=Math.max(1-d.hp/d.max,d.mercy/100);if(prog>=th[d.ph-1]){d.ph++;d.snap={ph:d.ph,hp:d.hp,mercy:d.mercy};d.shake=1.2;d.flash=1;d.trans=1.6;sfx.boss();sfx.riser();const L=(PHL[d.k]||{})[d.ph];if(L){const go=()=>say(L,startDodge2);if(d.k=='cobalt'&&d.ph==3&&heroK=='valen')flashback('freres',go);else go();return}}}startDodge2()}
-function startDodge2(){hint('dodge','<b>Esquive !</b> Fais glisser ton doigt pour déplacer ton cœur et éviter les attaques.');const d=duel,b=box();d.pat=patName();d.turn++;d.phase='dodge';d.pt=0;d.bul=[];d.tm={};d.bk={x:1,y:1};d.bkT=d.m.boss&&Math.random()<.75?{x:rnd(.38,.8),y:rnd(.4,.8)}:{x:1,y:1};d.bkN=d.m.boss?rnd(1.8,2.8):1e9;d.soul={x:b.w/2,y:b.h*.75};d.df=(1+Math.min(1,T/420))*(1+Math.min(.5,d.turn*.05))*(1+(d.m.boss?.08:.15)*(d.ph-1))*DF().df;bar([])}
+function startDodge2(){hint('dodge','<b>Esquive !</b> Fais glisser ton doigt pour déplacer ton cœur et éviter les attaques.');const d=duel,b=box();d.pat=patName();d.turn++;d.phase='dodge';d.pt=0;d.bul=[];d.tm={};d.bk={x:1,y:1};d.bkT=d.m.boss&&Math.random()<.75?{x:rnd(.38,.8),y:rnd(.4,.8)}:{x:1,y:1};d.bkN=d.m.boss?rnd(1.8,2.8):1e9;d.soul={x:b.w/2,y:b.h*.75};d.df=(1+Math.min(1,T/420))*(1+Math.min(.5,d.turn*.05))*(1+(d.m.boss&&OPT.diff=='cauchemar'?.08:.15)*(d.ph-1))*DF().df;bar([])}
 function pattern(dt){const d=duel,b=box(),f=d.df*(d.angry?1.2:1),sl=d.slow?.6:1,sx=b.x+d.soul.x,sy=b.y+d.soul.y;
   const vr=d.m.boss?1:rnd(.7,1.5),S=(x,y,vx,vy,r=6,o)=>d.bul.push(Object.assign({x,y,x0:x,y0:y,vx:vx*f*sl*vr,vy:vy*f*sl*vr,r,w:0,ph:Math.random()*6,age:0},o||{}));
   const aim=(x,y,sp,off=0,o)=>{const a=Math.atan2(sy-y,sx-x)+off;S(x,y,Math.cos(a)*sp,Math.sin(a)*sp,6,o)};
@@ -731,7 +731,7 @@ function updD(dt){const d=duel;if(!d)return;d.pt+=dt;d.tt+=dt*85;if(d.shake>0)d.
     s.x=clamp(s.x+kx*170*dt,8,b.w-8);s.y=clamp(s.y+ky*170*dt,8,b.h-8);
     pattern(dt);if(d.sinv>0)d.sinv-=dt;const sx=b.x+s.x,sy=b.y+s.y;
     for(const u of d.bul){u.age+=dt;if(u.h){const a=Math.atan2(sy-u.y,sx-u.x);u.vx+=Math.cos(a)*140*dt;u.vy+=Math.sin(a)*140*dt;const v=Math.hypot(u.vx,u.vy);if(v>120){u.vx*=120/v;u.vy*=120/v}if(u.age>3.5)u.dead=1}if(u.g)u.vy+=u.g*dt;const pu=d.m.boss?1:1+.45*Math.sin(d.pt*2.6+u.ph*.3);u.x0+=u.vx*dt*pu;u.y0+=u.vy*dt*pu;u.x=u.w==2?u.x0+Math.sin(u.age*3+u.ph)*16:u.x0;u.y=u.w==1?u.y0+Math.sin(u.age*5+u.ph)*(u.amp||18):u.y0;
-      if(d.sinv<=0&&(u.x-sx)**2+(u.y-sy)**2<(u.r+4)**2){u.dead=1;if(d.shield>0){d.shield--;d.sinv=.6;sfx.chime();continue}d.sinv=.9;P.hp-=Math.round(((d.m.boss?10:7)+(d.m.boss?1:2)*(d.ph-1))*DF().dmg*(d.endure?.6:1));sfx.soul();if(P.hp<=0){P.hp=0;if(d.m.boss)bossDown();else gameOver();return}}}
+      if(d.sinv<=0&&(u.x-sx)**2+(u.y-sy)**2<(u.r+4)**2){u.dead=1;if(d.shield>0){d.shield--;d.sinv=.6;sfx.chime();continue}d.sinv=.9;const nm=d.m.boss&&OPT.diff=='cauchemar';P.hp-=Math.round(((d.m.boss?(nm?10:11):7)+(nm?1:2)*(d.ph-1))*DF().dmg*(d.endure?.6:1));sfx.soul();if(P.hp<=0){P.hp=0;if(d.m.boss)bossDown();else gameOver();return}}}
     d.bul=d.bul.filter(u=>!u.dead&&(u.age<1.6||u.x>b.x-40&&u.x<b.x+b.w+40&&u.y>b.y-40&&u.y<b.y+b.h+40));
     if(d.pt>=(d.m.boss?5.5:3.4)+.4*(d.ph-1)){d.angry=false;d.slow=0;menu()}}}
 function exitDuel(){const d=duel,e=d.ent;e.dead=true;
@@ -743,8 +743,8 @@ function exitDuel(){const d=duel,e=d.ent;e.dead=true;
   if(d.k=='cobalt'){const F=ending(d.res);say(F.lines,()=>{unlock(F.key);if(OPT.diff=='cauchemar')unlock('nuit');flashback('fin_'+F.key,()=>gameOver(F.t),1)})}else if(d.m.boss&&STORY[d.k]){const S=STORY[d.k];say(d.res=='spare'?[[d.k,S.spare,S.spareE]].concat(S.mem||[]):[[d.k,S.kill,S.killE],['hero',S.after]],()=>{if(d.res=='spare'){if(d.k=='reine')flashback(FB_REINE[heroK]);if(d.k=='malakor'&&heroK=='gideon')flashback('gid_serment')}})}else if(d.res=='spare'&&heroK=='valen')flashback('nid')}
 
 /* ---------- FIN / DÉBUT ---------- */
-function bossDown(){const d=duel;mode='retry';joy=null;bar(null);d.retries=(d.retries||0)+1;$('rtx').textContent=(d.ph>1?'Le combat reprendra au début de la phase '+d.ph+'.':'Le combat reprendra depuis le début.')+' Tes PV seront restaurés.';$('retry').classList.add('on');sfx.soul()}
-$('rtgo').addEventListener('click',()=>{const d=duel;if(!d)return;sfx.tap();$('retry').classList.remove('on');Object.assign(d,{ph:d.snap.ph,hp:d.snap.hp,mercy:d.snap.mercy,bul:[],angry:false,slow:0,sinv:1,shield:0,endure:0,bk:null,last:-1});P.hp=P.max;mode='duel';menu()});
+function bossDown(){const d=duel;mode='retry';joy=null;bar(null);d.retries=(d.retries||0)+1;$('rtx').textContent='Un nouveau combat commence : tes PV sont restaurés, '+d.m.name+' aussi, et sa Clémence repart de zéro.';$('retry').classList.add('on');sfx.soul()}
+$('rtgo').addEventListener('click',()=>{const d=duel;if(!d)return;sfx.tap();$('retry').classList.remove('on');Object.assign(d,{ph:1,turn:0,hp:d.max,mercy:0,bul:[],angry:false,slow:0,sinv:1,shield:0,endure:0,bk:null,last:-1,trans:0,flash:0,sa:0});P.hp=P.max;mode='duel';menu()});
 $('rtno').addEventListener('click',()=>{sfx.tap();$('retry').classList.remove('on');mode='duel';gameOver()});
 function gameOver(end){$('retry').classList.remove('on');mode='over';HQ=HQ.filter(h=>h.m!='duel');hideHint();duel=null;joy=null;drag=null;bar(null);setSong('over');
   const score=Math.floor(T)*2+kills*5+AL.length*300+(bossDone?2000:0);let best=0;
@@ -875,7 +875,7 @@ $('achb').addEventListener('click',()=>{sfx.tap();openAch()});
 $('achx').addEventListener('click',()=>{$('achv').classList.remove('on');$('title').classList.add('on')});
 
 /* ---------- ACCUEIL : options, crédits ---------- */
-const VERSION='1.11',VNAME='Seconde chance';
+const VERSION='1.11.1',VNAME='Seconde chance';
 let OPT={shake:true,diff:'normal',q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('epargnes_opt')||'{}'))}catch(e){}
 if(OPT.q=='haute')OPT.q='ultra';if(OPT.diff=='facile')OPT.diff='normal';
 function setQL(q){QL=q;LQ=q==0;lowT=0;fEma=16;resize();if(typeof vig!=='undefined'&&vig)makeVig()}
