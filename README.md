@@ -21,7 +21,6 @@ Aucun téléchargement ni installation.
 - Musique et bruitages générés en direct par le jeu
 - 3 difficultés : Facile, Normal, Cauchemar
 - 7 armes à trouver dans les coffres
-- Tutoriel au premier lancement
 - Sauvegarde automatique, avec code de secours à exporter / importer
 
 ---
