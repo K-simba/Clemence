@@ -2,11 +2,15 @@
 
 Survis à la nuée. Épargne ceux qui ont peur.
 
+### ▶ [Jouer maintenant](https://k-simba.github.io/Clemence/)
+
 Un survivors-like sombre en pixel art : tu traverses la Forêt des Nuées face à des vagues de monstres, et chaque rencontre importante devient un duel façon bullet-hell où tu peux **combattre… ou épargner**. Les monstres épargnés deviennent tes alliés, et tes choix décident de la fin.
 
 ## Jouer
 
-Ouvre `index.html` dans un navigateur (téléphone ou ordinateur). Aucun téléchargement ni installation.
+Joue directement dans ton navigateur, sur téléphone ou ordinateur : **https://k-simba.github.io/Clemence/**
+
+Aucun téléchargement ni installation.
 
 ## Contenu
 
