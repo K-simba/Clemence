@@ -690,7 +690,7 @@ const P_={
   zig:(b,S)=>{const L=Math.random()<.5;S(L?b.x-4:b.x+b.w+4,rnd(b.y+20,b.y+b.h-20),L?130:-130,0,6,{w:1,amp:34});return .42},
   ghostRing:(b,S,aim,sx,sy,cx_,cy_,d)=>{let x=0,y=0;for(let k=0;k<8;k++){x=rnd(b.x+10,b.x+b.w-10);y=rnd(b.y+10,b.y+b.h-10);if((x-sx)**2+(y-sy)**2>60*60)break}{const n=d&&!d.m.boss?14:10;for(let i=0;i<n;i++){const a=i*TAU/n;S(x,y,Math.cos(a)*85,Math.sin(a)*85,5)}}return 1.2},
   burst:(b,S,aim)=>{const e=Math.floor(Math.random()*4),x=e<2?rnd(b.x,b.x+b.w):(e==2?b.x:b.x+b.w),y=e>=2?rnd(b.y,b.y+b.h):(e==0?b.y:b.y+b.h);for(const o of[-.3,0,.3])aim(x,y,165,o);return .75},
-  fireRing:(b,S,aim,sx,sy,cx_,cy_,d)=>{const g=Math.floor(Math.random()*12);d.sa=(d.sa||0)+.3;for(let i=0;i<12;i++)if(i!=g&&i!=(g+1)%12){const a=d.sa+i*TAU/12;S(cx_,cy_,Math.cos(a)*100,Math.sin(a)*100,6)}return 1.0},
+  fireRing:(b,S,aim,sx,sy,cx_,cy_,d)=>{const g=Math.floor(Math.random()*12);d.sa=(d.sa||0)+.3;for(let i=0;i<12;i++)if(i!=g&&i!=(g+1)%12&&i!=(g+2)%12){const a=d.sa+i*TAU/12;S(cx_,cy_,Math.cos(a)*100,Math.sin(a)*100,6)}return 1.0},
   cross:(b,S,aim,sx,sy)=>{S(b.x-6,sy,150,0,6);S(b.x+b.w+6,sy,-150,0,6);S(sx,b.y-6,0,150,6);S(sx,b.y+b.h+6,0,-150,6);return 1.05},
   snow:(b,S)=>{S(rnd(b.x+10,b.x+b.w-10),b.y-4,0,rnd(70,105),5,{w:2});return .22},
   wall:(b,S,aim,sx,sy,cx_,cy_,d)=>{const t=d&&!d.m.boss,n=Math.floor(b.w/16),gw=t?2:3,g=Math.floor(Math.random()*(n-gw));for(let i=0;i<n;i++)if(i<g||i>g+gw-1)S(b.x+8+i*16,b.y-6,0,85,6);return 1.35},
@@ -712,21 +712,21 @@ const P_={
   slash2:(b,S)=>{const g=Math.floor(Math.random()*7);for(let i=0;i<9;i++)if(i!=g&&i!=g+1)S(b.x-30+i*24,b.y-8-i*10,70,120,6);return 1.1},
   void:(b,S,aim,sx,sy,cx_,cy_,d)=>{d.sa=(d.sa||0)+.5;for(let i=0;i<3;i++){const a=d.sa+i*TAU/3;S(cx_,b.y+b.h*.3,Math.cos(a)*105,Math.sin(a)*105,5)}return .16},
   void2:(b,S,aim,sx,sy,cx_,cy_,d)=>{d.sa=(d.sa||0)+.42;for(let i=0;i<5;i++){const a=d.sa+i*TAU/5;S(cx_,b.y+b.h*.35,Math.cos(a)*115,Math.sin(a)*115,5)}return .15},
-  ring:(b,S,aim,sx,sy)=>{const R=110,g=Math.floor(Math.random()*14);for(let i=0;i<14;i++)if(i!=g&&i!=(g+1)%14){const a=i*TAU/14;S(sx+Math.cos(a)*R,sy+Math.sin(a)*R,-Math.cos(a)*65,-Math.sin(a)*65,5)}return 1.7}
+  ring:(b,S,aim,sx,sy)=>{const R=clamp(Math.min(b.w,b.h)*.6,70,110),ca=Math.atan2(b.y+b.h/2-sy,b.x+b.w/2-sx),g=Math.round(((ca%TAU)+TAU)%TAU/(TAU/14))%14;for(let i=0;i<14;i++){const dd=Math.min((i-g+14)%14,(g-i+14)%14);if(dd<=1)continue;const a=i*TAU/14;S(sx+Math.cos(a)*R,sy+Math.sin(a)*R,-Math.cos(a)*R*.55,-Math.sin(a)*R*.55,5,{safe:1})}return 1.9}
 };
 function patName(){const d=duel,A=PATS[d.k]||[['spores']],L=A[Math.min(d.ph,A.length)-1];return L[d.turn%L.length]}
 function startDodge(){const d=duel,th=PHT[d.k];if(th&&d.ph-1<th.length){const prog=Math.max(1-d.hp/d.max,d.mercy/100);if(prog>=th[d.ph-1]){d.ph++;d.snap={ph:d.ph,hp:d.hp,mercy:d.mercy};d.shake=1.2;d.flash=1;d.trans=1.6;sfx.boss();sfx.riser();const L=(PHL[d.k]||{})[d.ph];if(L){const go=()=>say(L,startDodge2);if(d.k=='cobalt'&&d.ph==3&&heroK=='valen')flashback('freres',go);else go();return}}}startDodge2()}
-function startDodge2(){hint('dodge','<b>Esquive !</b> Fais glisser ton doigt pour déplacer ton cœur et éviter les attaques.');const d=duel,b=box();d.pat=patName();d.turn++;d.phase='dodge';d.pt=0;d.bul=[];d.tm={};d.bk={x:1,y:1};d.bkT=d.m.boss&&Math.random()<.75?{x:rnd(.38,.8),y:rnd(.4,.8)}:{x:1,y:1};d.bkN=d.m.boss?rnd(1.8,2.8):1e9;d.soul={x:b.w/2,y:b.h*.75};d.df=(1+Math.min(1,T/420))*(1+Math.min(.5,d.turn*.05))*(1+(d.m.boss&&OPT.diff=='cauchemar'?.08:.15)*(d.ph-1))*DF().df;bar([])}
+function startDodge2(){hint('dodge','<b>Esquive !</b> Fais glisser ton doigt pour déplacer ton cœur et éviter les attaques.');const d=duel,b=box();d.pat=patName();d.turn++;d.phase='dodge';d.pt=0;d.bul=[];d.tm={};d.bk={x:1,y:1};d.bkT=d.m.boss&&Math.random()<.75?{x:rnd(.55,.85),y:rnd(.55,.85)}:{x:1,y:1};d.bkN=d.m.boss?rnd(1.8,2.8):1e9;d.soul={x:b.w/2,y:b.h*.75};d.df=(1+Math.min(1,T/420))*(1+Math.min(.5,d.turn*.05))*(1+(d.m.boss&&OPT.diff=='cauchemar'?.08:.15)*(d.ph-1))*DF().df;bar([])}
 function pattern(dt){const d=duel,b=box(),f=d.df*(d.angry?1.2:1),sl=d.slow?.6:1,sx=b.x+d.soul.x,sy=b.y+d.soul.y;
-  const vr=d.m.boss?1:rnd(.7,1.5),S=(x,y,vx,vy,r=6,o)=>d.bul.push(Object.assign({x,y,x0:x,y0:y,vx:vx*f*sl*vr,vy:vy*f*sl*vr,r,w:0,ph:Math.random()*6,age:0},o||{}));
+  const vr=d.m.boss?1:rnd(.7,1.5),S=(x,y,vx,vy,r=6,o)=>((x-sx)**2+(y-sy)**2<38*38&&!(o&&o.safe))?0:d.bul.push(Object.assign({x,y,x0:x,y0:y,vx:vx*f*sl*vr,vy:vy*f*sl*vr,r,w:0,ph:Math.random()*6,age:0},o||{}));
   const aim=(x,y,sp,off=0,o)=>{const a=Math.atan2(sy-y,sx-x)+off;S(x,y,Math.cos(a)*sp,Math.sin(a)*sp,6,o)};
-  for(const p of d.pat.split('+')){d.tm[p]=(d.tm[p]==null?.35:d.tm[p])-dt*Math.sqrt(f)*(d.angry?1.2:1);if(d.tm[p]>0)continue;d.tm[p]=P_[p](b,S,aim,sx,sy,b.x+b.w/2,b.y+b.h/2,d)*(d.m.boss?1:.62)}}
+  for(const p of d.pat.split('+')){d.tm[p]=(d.tm[p]==null?.35:d.tm[p])-dt*Math.sqrt(f)*(d.angry?1.2:1);if(d.tm[p]>0)continue;d.tm[p]=P_[p](b,S,aim,sx,sy,b.x+b.w/2,b.y+b.h/2,d)*(d.m.boss?1:.62)*(d.bk?Math.max(1,1/Math.sqrt(d.bk.x*d.bk.y)):1)}}
 function updD(dt){const d=duel;if(!d)return;d.pt+=dt;d.tt+=dt*85;if(d.shake>0)d.shake-=dt;if(d.dmgTxt)d.dmgTxt.t-=dt*1.2;
   if(d.phase=='intro'){if(d.pt>.8)menu()}
   else if(d.phase=='fight'){d.cur+=dt/1.05;if(d.cur>=1){sfx.miss();setPhase('say','* Raté… tu as frappé dans le vide.');bar([])}}
   else if(d.phase=='say'){if(d.pt>Math.max(1.15,d.text.length/85+.7))startDodge()}
   else if(d.phase=='end'){if(d.pt>2.6)exitDuel()}
-  else if(d.phase=='dodge'){const b0=box(),s=d.soul;if(d.bk&&d.bkT){const ox=d.bk.x,oy=d.bk.y;d.bk.x+=(d.bkT.x-d.bk.x)*Math.min(1,dt*3.5);d.bk.y+=(d.bkT.y-d.bk.y)*Math.min(1,dt*3.5);const b1=box();s.x+=(b0.x-b1.x);s.y+=(b0.y-b1.y);if(d.pt>d.bkN){d.bkN=d.pt+rnd(1.6,2.6);d.bkT=Math.random()<.25?{x:1,y:1}:{x:rnd(.36,.85),y:rnd(.4,.85)};sfx.tap()}}const b=box();
+  else if(d.phase=='dodge'){const b0=box(),s=d.soul;if(d.bk&&d.bkT){const ox=d.bk.x,oy=d.bk.y;d.bk.x+=(d.bkT.x-d.bk.x)*Math.min(1,dt*3.5);d.bk.y+=(d.bkT.y-d.bk.y)*Math.min(1,dt*3.5);const b1=box();s.x+=(b0.x-b1.x);s.y+=(b0.y-b1.y);if(d.pt>d.bkN){d.bkN=d.pt+rnd(1.6,2.6);d.bkT=Math.random()<.25?{x:1,y:1}:{x:rnd(.55,.9),y:rnd(.55,.9)};sfx.tap()}}const b=box();
     const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.q||keys.a?1:0),ky=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.z||keys.w?1:0);
     s.x=clamp(s.x+kx*170*dt,8,b.w-8);s.y=clamp(s.y+ky*170*dt,8,b.h-8);
     pattern(dt);if(d.sinv>0)d.sinv-=dt;const sx=b.x+s.x,sy=b.y+s.y;
@@ -875,7 +875,7 @@ $('achb').addEventListener('click',()=>{sfx.tap();openAch()});
 $('achx').addEventListener('click',()=>{$('achv').classList.remove('on');$('title').classList.add('on')});
 
 /* ---------- ACCUEIL : options, crédits ---------- */
-const VERSION='1.11.1',VNAME='Seconde chance';
+const VERSION='1.11.2',VNAME='Seconde chance';
 let OPT={shake:true,diff:'normal',q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('epargnes_opt')||'{}'))}catch(e){}
 if(OPT.q=='haute')OPT.q='ultra';if(OPT.diff=='facile')OPT.diff='normal';
 function setQL(q){QL=q;LQ=q==0;lowT=0;fEma=16;resize();if(typeof vig!=='undefined'&&vig)makeVig()}
