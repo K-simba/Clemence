@@ -806,7 +806,8 @@ $('dlg').addEventListener('pointerdown',ev=>{ev.stopPropagation();advance()});
 
 /* ---------- FLASHBACKS : souvenirs en vignettes ---------- */
 const FBC=$('fbc'),FG=FBC.getContext('2d');let FB=null;
-function fbSpr(img,x,feet,h,o={}){if(!img||img.complete===false)return;const w=img.width*h/img.height;FG.save();FG.imageSmoothingEnabled=false;FG.translate(Math.round(x),Math.round(feet));if(o.flip)FG.scale(-1,1);if(o.rot)FG.rotate(o.rot);if(o.sil)FG.filter='brightness(0)';if(o.a!=null)FG.globalAlpha=o.a;FG.drawImage(img,-w/2,-h,w,h);FG.restore()}
+const BBX=new Map();function bbox(img){let b=BBX.get(img);if(b)return b;const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');g.drawImage(img,0,0);const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>24){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}b=x1<0?{x:0,y:0,w:img.width,h:img.height}:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};BBX.set(img,b);return b}
+function fbSpr(img,x,feet,h,o={}){if(!img||img.complete===false||!img.width)return;const b=bbox(img),w=b.w*h/b.h;FG.save();FG.imageSmoothingEnabled=false;FG.translate(Math.round(x),Math.round(feet));if(o.flip)FG.scale(-1,1);if(o.rot)FG.rotate(o.rot);if(o.sil)FG.filter='brightness(0)';if(o.a!=null)FG.globalAlpha=o.a;FG.drawImage(img,b.x,b.y,b.w,b.h,-w/2,-h,w,h);FG.restore()}
 function fbGlow(x,y,r,c,a){const g=FG.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');FG.globalCompositeOperation='lighter';FG.globalAlpha=a;FG.fillStyle=g;FG.fillRect(x-r,y-r,2*r,2*r);FG.globalAlpha=1;FG.globalCompositeOperation='source-over'}
 function fbPalace(lit){const g=FG.createLinearGradient(0,0,0,112);g.addColorStop(0,lit?'#1c3a7a':'#0a0a1a');g.addColorStop(1,lit?'#0c1838':'#040408');FG.fillStyle=g;FG.fillRect(0,0,160,112);FG.fillStyle=lit?'#2a4a8e':'#14142a';for(const x of[12,40,120,148])FG.fillRect(x-4,10,8,88);FG.fillStyle=lit?'#3a5aa0':'#1a1a30';FG.fillRect(0,98,160,14);FG.fillStyle='rgba(0,0,0,.25)';for(let x=0;x<160;x+=16)FG.fillRect(x,98,1,14)}
 function fbCrystal(x,y,s,lvl,t){if(lvl>0)fbGlow(x,y,34*s*lvl,'#7fd8ff',.5+.2*Math.sin(t*3));FG.fillStyle=lvl>0?'#bfefff':'#2a3550';FG.beginPath();FG.moveTo(x,y-12*s);FG.lineTo(x+6*s,y);FG.lineTo(x,y+12*s);FG.lineTo(x-6*s,y);FG.fill();FG.fillStyle=lvl>0?'#ffffff':'#3a4870';FG.fillRect(x-1,y-6*s,2,6*s)}
@@ -818,48 +819,48 @@ function fbShards(t){const k=(t*.6)%1;for(let i=0;i<10;i++){const a=i*TAU/10+.3,
 const FB_INTRO={valen:'echarpe',asteria:'ast_eleve',remy:'remy_vol',gideon:'gid_garde'},FB_REINE={valen:'extinction',asteria:'ast_secret',remy:'remy_eclat'};
 const FBS={
   ast_eleve:{title:"Souvenir · L'élève",panels:[
-    {d:t=>{fbPalace(1);fbCrystal(80,26,1.2,1,t);fbSpr(IMG.elyra_b,106,100,74,{flip:1});fbSpr(IMG.asteria_b,54,100,56)},who:'',txt:"Asteria était l'élève d'Élyra. Chaque soir, elle apprenait les chants de lumière."},
-    {d:t=>{fbPalace(1);fbCrystal(80,26,1.2,1,t);fbGlow(80,60,40,'#ffd9a0',.3);fbSpr(IMG.elyra_b,106,100,74,{flip:1});fbSpr(IMG.asteria_b,54,100,56)},who:'Élyra',txt:'« Un jour, ta voix éclairera plus loin que la mienne. »'}]},
+    {d:t=>{fbPalace(1);fbCrystal(80,26,1.2,1,t);fbSpr(IMG.elyra_b,106,100,72,{flip:1});fbSpr(IMG.asteria_b,54,100,72)},who:'',txt:"Asteria était l'élève d'Élyra. Chaque soir, elle apprenait les chants de lumière."},
+    {d:t=>{fbPalace(1);fbCrystal(80,26,1.2,1,t);fbGlow(80,60,40,'#ffd9a0',.3);fbSpr(IMG.elyra_b,106,100,72,{flip:1});fbSpr(IMG.asteria_b,54,100,72)},who:'Élyra',txt:'« Un jour, ta voix éclairera plus loin que la mienne. »'}]},
   ast_secret:{title:'Souvenir · Le secret',panels:[
-    {d:t=>{fbPalace(1);fbCrystal(80,26,1.6,2,t);fbSpr(IMG.cobalt_b,98,100,72,{sil:1});fbSpr(IMG.elyra_b,130,100,60,{a:.6});fbSpr(IMG.asteria_b,26,100,48,{a:.9});FG.fillStyle='#2a4a8e';FG.fillRect(36,10,8,88)},who:'',txt:'Cette nuit-là, cachée derrière un pilier, Asteria a tout vu : Cobalt, le Cœur, Élyra.'},
-    {d:t=>{fbPalace(0);fbShards(t);fbSpr(IMG.asteria_b,80,100,58)},who:'Asteria',txt:"« Et je n'ai rien dit. À personne. Pendant toutes ces années. »"}]},
+    {d:t=>{fbPalace(1);fbCrystal(80,26,1.6,2,t);fbSpr(IMG.cobalt_b,98,100,72,{sil:1});fbSpr(IMG.elyra_b,130,100,58,{a:.6});fbSpr(IMG.asteria_b,34,100,72,{a:.9});FG.fillStyle='#2a4a8e';FG.fillRect(36,10,8,88)},who:'',txt:'Cette nuit-là, cachée derrière un pilier, Asteria a tout vu : Cobalt, le Cœur, Élyra.'},
+    {d:t=>{fbPalace(0);fbShards(t);fbSpr(IMG.asteria_b,80,100,72)},who:'Asteria',txt:"« Et je n'ai rien dit. À personne. Pendant toutes ces années. »"}]},
   remy_vol:{title:"Souvenir · L'éclat",panels:[
-    {d:t=>{fbPalace(0);for(let i=0;i<6;i++){FG.fillStyle='#2a3550';FG.fillRect(18+i*24,93+(i%2)*3,6,4)}fbSpr(IMG.remy_b,64,100,66);fbGlow(108,90,10,'#7fd8ff',.8);FG.fillStyle='#bfefff';FG.fillRect(106,88,4,5)},who:'',txt:"Au lendemain de l'Extinction, un jeune voleur fouillait les ruines du palais."},
-    {d:t=>{fbPalace(0);fbSpr(IMG.remy_b,70,100,66);fbGlow(96,58,14,'#7fd8ff',.7+.2*Math.sin(t*4))},who:'Remy',txt:'« Un éclat qui brille encore ? Ça vaudra une fortune… »'},
+    {d:t=>{fbPalace(0);for(let i=0;i<6;i++){FG.fillStyle='#2a3550';FG.fillRect(18+i*24,93+(i%2)*3,6,4)}fbSpr(IMG.remy_b,64,100,72);fbGlow(108,90,10,'#7fd8ff',.8);FG.fillStyle='#bfefff';FG.fillRect(106,88,4,5)},who:'',txt:"Au lendemain de l'Extinction, un jeune voleur fouillait les ruines du palais."},
+    {d:t=>{fbPalace(0);fbSpr(IMG.remy_b,70,100,72);fbGlow(96,58,14,'#7fd8ff',.7+.2*Math.sin(t*4))},who:'Remy',txt:'« Un éclat qui brille encore ? Ça vaudra une fortune… »'},
     {d:t=>{fbForest(t);fbGlow(80,56,28,'#7fd8ff',.4+.3*Math.sin(t*2));FG.fillStyle='#bfefff';FG.fillRect(78,52,4,6)},who:'',txt:"Mais chaque nuit, l'éclat murmurait un nom : « Élyra… »"}]},
   remy_eclat:{title:"Souvenir · L'appel",panels:[
-    {d:t=>{fbForest(t);fbSpr(IMG.reine_b,118,104,74,{a:.7});fbSpr(IMG.remy_b,48,104,66);fbGlow(70,62,18,'#7fd8ff',.6+.3*Math.sin(t*6))},who:'Remy',txt:'« Il brille plus fort quand elle est là… Qui es-tu vraiment, Majesté ? »'}]},
+    {d:t=>{fbForest(t);fbSpr(IMG.reine_b,118,104,72,{a:.7});fbSpr(IMG.remy_b,48,104,72);fbGlow(70,62,18,'#7fd8ff',.6+.3*Math.sin(t*6))},who:'Remy',txt:'« Il brille plus fort quand elle est là… Qui es-tu vraiment, Majesté ? »'}]},
   gid_garde:{title:'Souvenir · La garde',panels:[
     {d:t=>{fbPalace(1);fbCrystal(80,26,1.2,1,t);fbSpr(IMG.gideon_b,112,100,72)},who:'',txt:"Gideon montait la garde devant le Cœur d'Azur. Personne ne passait sans son accord."},
     {d:t=>{fbPalace(1);fbCrystal(80,26,1.2,1,t);fbSpr(IMG.gideon_b,124,100,72);fbSpr(IMG.cobalt_b,68,100,72,{sil:1})},who:'Gideon',txt:'« Gardien Cobalt ? À cette heure ? …Bien sûr. Passez. »'},
     {d:t=>{fbPalace(0);fbShards(t);fbSpr(IMG.gideon_b,80,100,72,{a:.8})},who:'',txt:"Il l'a laissé passer. Il ne se l'est jamais pardonné."}]},
   gid_serment:{title:'Souvenir · Le serment',panels:[
-    {d:t=>{fbPalace(1);fbCrystal(80,26,1.2,1,t);fbSpr(IMG.gideon_b,54,100,72);fbSpr(IMG.malakor_b,108,100,74,{flip:1})},who:'Gideon et Malakor',txt:'« Protéger, jamais détruire. » Ce serment, ils l\'avaient prêté ensemble.'}]},
+    {d:t=>{fbPalace(1);fbCrystal(80,26,1.2,1,t);fbSpr(IMG.gideon_b,54,100,72);fbSpr(IMG.malakor_b,108,100,72,{flip:1})},who:'Gideon et Malakor',txt:'« Protéger, jamais détruire. » Ce serment, ils l\'avaient prêté ensemble.'}]},
   fin_paix:{title:'Fin pacifiste',end:1,panels:[
     {d:t=>{fbPalace(1);fbCrystal(80,30,1.7,1.5,t);fbGlow(80,60,80,'#ffe9a8',.35)},who:'',txt:"Les éclats du Cœur d'Azur se rassemblent. La lumière revient sur le Monde Sombre."},
-    {d:t=>{fbPalace(1);fbCrystal(80,22,1,1,t);fbSpr(IMG.cobalt_b,58,100,72);fbSpr(IMG.elyra_b,104,100,74,{flip:1});fbGlow(80,60,40,'#ffd9a0',.3)},who:'',txt:'Élyra et Cobalt se retrouvent enfin. Le masque tombe.'},
+    {d:t=>{fbPalace(1);fbCrystal(80,22,1,1,t);fbSpr(IMG.cobalt_b,58,100,72);fbSpr(IMG.elyra_b,104,100,72,{flip:1});fbGlow(80,60,40,'#ffd9a0',.3)},who:'',txt:'Élyra et Cobalt se retrouvent enfin. Le masque tombe.'},
     {d:t=>{fbForest(t);FG.fillStyle='rgba(255,230,170,.12)';FG.fillRect(0,0,160,112);fbSpr(IMG[heroK+'_b'],80,104,68);AL.slice(0,6).forEach((a,i)=>{const x=i<3?16+i*20:104+(i-3)*20;const im=IMG[a.k+'_s'];if(im)fbSpr(im,x,104,30);else fbSpr(monSpr(a.k,14,Math.floor(t*4)%2),x,104,24)})},who:'',txt:"Ceux que tu as épargnés marchent à tes côtés. Merci d'avoir choisi la clémence."}]},
   fin_silence:{title:'Fin du silence',end:1,panels:[
     {d:t=>{fbPalace(0);fbGlow(80,60,60,'#2fc8e0',.16+.05*Math.sin(t*1.3));fbSpr(IMG.roi_trone,80,110,108);const e=.6+.4*Math.abs(Math.sin(t*.9));fbGlow(78.3,36.8,2.5,'#9ff4ff',e);fbGlow(82.3,36.8,2.5,'#9ff4ff',e);for(let i=0;i<10;i++){const p=(t*.12+i*.1)%1;FG.fillStyle=`rgba(127,230,255,${.7*(1-p)})`;FG.fillRect(30+((i*37)%100),104-p*90,1,1)}},who:'',txt:'Le trône est froid. Le Monde Sombre ne fait plus aucun bruit.'},
     {d:t=>{fbStars(t);FG.fillStyle='rgba(0,0,0,.65)';FG.fillRect(0,0,160,112)},who:'',txt:'Personne ne se souviendra de la lumière. Ni de toi.'}]},
   fin_neutre:{title:'Fin neutre',end:1,panels:[
-    {d:t=>{fbForest(t);FG.fillStyle='rgba(170,160,180,.22)';FG.fillRect(0,0,160,112);fbSpr(IMG.reine_b,120,104,70,{a:.6});fbSpr(IMG[heroK+'_b'],48,104,64,{flip:1})},who:'',txt:'Une aube grise se lève. La Reine regarde le ciel, sans se souvenir.'},
+    {d:t=>{fbForest(t);FG.fillStyle='rgba(170,160,180,.22)';FG.fillRect(0,0,160,112);fbSpr(IMG.reine_b,120,104,72,{a:.6});fbSpr(IMG[heroK+'_b'],48,104,64,{flip:1})},who:'',txt:'Une aube grise se lève. La Reine regarde le ciel, sans se souvenir.'},
     {d:t=>{fbForest(t);FG.fillStyle='rgba(170,160,180,.28)';FG.fillRect(0,0,160,112);fbSpr(IMG[heroK+'_b'],80,104,60,{a:.85})},who:'',txt:"Ce n'est pas la lumière. Mais c'est un début."}]},
   echarpe:{title:"Souvenir · L'écharpe",panels:[
-    {d:t=>{fbPalace(1);fbCrystal(80,30,1.4,1,t);fbSpr(IMG.elyra_b,112,100,74)},who:'',txt:"Avant l'Extinction, la Cour d'Azur brillait sous la lumière de son Cœur."},
-    {d:t=>{fbPalace(1);fbCrystal(80,24,1,1,t);fbSpr(IMG.elyra_b,106,100,74,{flip:1});fbSpr(IMG.valen_enf0,56,100,38);fbScarf(96,62,58,78,t)},who:'Élyra',txt:"« Elle te tiendra chaud, petit prince. Même le jour où la lumière sera loin. »"},
+    {d:t=>{fbPalace(1);fbCrystal(80,30,1.4,1,t);fbSpr(IMG.elyra_b,112,100,72)},who:'',txt:"Avant l'Extinction, la Cour d'Azur brillait sous la lumière de son Cœur."},
+    {d:t=>{fbPalace(1);fbCrystal(80,24,1,1,t);fbSpr(IMG.elyra_b,106,100,72,{flip:1});fbSpr(IMG.valen_enf0,56,100,38);fbScarf(96,62,58,78,t)},who:'Élyra',txt:"« Elle te tiendra chaud, petit prince. Même le jour où la lumière sera loin. »"},
     {d:t=>{fbPalace(1);fbCrystal(80,24,1,1,t);fbGlow(80,82,22,'#2fd6c0',.35);fbSpr(IMG.valen_enf,80,100,48)},who:'Valen',txt:'« Je la porterai toujours. Promis. »'}]},
   nid:{title:'Souvenir · Le nid',panels:[
-    {d:t=>{fbForest(t);fbGlow(64,50,14,'#7ff4ff',.4);fbSpr(IMG.valen_b,48,104,68);fbSpr(SPR.blob,114,104,40+Math.sin(t*8)*2)},who:'',txt:'La nuit de sa fuite, un monstre surgit des fourrés. Valen frappa de toutes ses forces.'},
+    {d:t=>{fbForest(t);fbGlow(64,50,14,'#7ff4ff',.4);fbSpr(IMG.valen_b,48,104,72);fbSpr(SPR.blob,114,104,40+Math.sin(t*8)*2)},who:'',txt:'La nuit de sa fuite, un monstre surgit des fourrés. Valen frappa de toutes ses forces.'},
     {d:t=>{fbForest(t);FG.fillStyle='#4a3020';FG.beginPath();FG.ellipse(120,100,24,6,0,0,TAU);FG.fill();for(let i=0;i<3;i++)fbSpr(SPR.blob,106+i*13+Math.sin(t*30+i),98,15);fbSpr(SPR.blobD,66,106,30,{rot:.35})},who:'',txt:'Le monstre ne protégeait que son nid. Trois petits tremblaient derrière lui.'},
     {d:t=>{fbForest(t);fbSpr(IMG.valen_b,80,104,72)},who:'Valen',txt:"« …Plus jamais. Plus jamais sans avoir d'abord compris. »"}]},
   extinction:{title:"Souvenir · La Nuit de l'Extinction",panels:[
-    {d:t=>{fbPalace(1);fbCrystal(80,26,1.6,2,t);FG.strokeStyle=`rgba(190,240,255,${.6+.3*Math.sin(t*9)})`;FG.lineWidth=3;FG.beginPath();FG.moveTo(84,36);FG.lineTo(118,70);FG.stroke();fbSpr(IMG.elyra_b,118,100,64,{a:.55+.2*Math.sin(t*2)});fbSpr(IMG.cobalt_b,42,102,76,{sil:1});fbGlow(42,60,26,'#7fd8ff',.25)},who:'',txt:'Élyra se mourait. Cobalt, gardien du Cœur, détourna toute sa lumière vers elle.'},
+    {d:t=>{fbPalace(1);fbCrystal(80,26,1.6,2,t);FG.strokeStyle=`rgba(190,240,255,${.6+.3*Math.sin(t*9)})`;FG.lineWidth=3;FG.beginPath();FG.moveTo(84,36);FG.lineTo(118,70);FG.stroke();fbSpr(IMG.elyra_b,118,100,62,{a:.55+.2*Math.sin(t*2)});fbSpr(IMG.cobalt_b,42,102,72,{sil:1});fbGlow(42,60,26,'#7fd8ff',.25)},who:'',txt:'Élyra se mourait. Cobalt, gardien du Cœur, détourna toute sa lumière vers elle.'},
     {d:t=>{fbPalace(0);fbShards(t);fbCrystal(80,30,1,0,t)},who:'',txt:"Le Cœur d'Azur se brisa. En une nuit, le Monde Sombre perdit sa lumière."},
-    {d:t=>{fbPalace(0);fbGlow(80,60,40,'#7a3cc8',.35);fbSpr(IMG.reine_b,80,106,82,{sil:1});fbGlow(77,40,4,'#d080ff',.9);fbGlow(83,40,4,'#d080ff',.9)},who:'',txt:'Et dans le noir, une silhouette ailée se releva… sans plus aucun souvenir.'}]},
+    {d:t=>{fbPalace(0);fbGlow(80,60,40,'#7a3cc8',.35);fbSpr(IMG.reine_b,80,106,72,{sil:1});fbGlow(77,40,4,'#d080ff',.9);fbGlow(83,40,4,'#d080ff',.9)},who:'',txt:'Et dans le noir, une silhouette ailée se releva… sans plus aucun souvenir.'}]},
   freres:{title:'Souvenir · Les deux frères',panels:[
-    {d:t=>{fbStars(t);fbCrystal(80,30,1.2,1,t);fbBalcony(1);fbGlow(98,56,30,'#7fd8ff',.25);fbSpr(IMG.cobalt_jeune,102,96,58);fbSpr(IMG.valen_enf,62,96,36)},who:'Cobalt',txt:"« Tant que je garde le Cœur, petit frère, tu n'auras jamais à avoir peur du noir. »"},
-    {d:t=>{fbStars(t);fbBalcony(0);fbSpr(IMG.cobalt_jeune,108,96,58,{a:.25+.1*Math.sin(t*1.5)});fbSpr(IMG.valen_enf,70,96,36)},who:'',txt:'Il avait promis.'}]}
+    {d:t=>{fbStars(t);fbCrystal(80,30,1.2,1,t);fbBalcony(1);fbGlow(98,56,30,'#7fd8ff',.25);fbSpr(IMG.cobalt_jeune,102,96,66);fbSpr(IMG.valen_enf,62,96,36)},who:'Cobalt',txt:"« Tant que je garde le Cœur, petit frère, tu n'auras jamais à avoir peur du noir. »"},
+    {d:t=>{fbStars(t);fbBalcony(0);fbSpr(IMG.cobalt_jeune,108,96,66,{a:.25+.1*Math.sin(t*1.5)});fbSpr(IMG.valen_enf,70,96,36)},who:'',txt:'Il avait promis.'}]}
 };
 function flashback(id,cb,force){const S=FBS[id];SAVE.fb=SAVE.fb||{};if(!S||(!force&&SAVE.fb[id])){if(cb)cb();return}if(!S.end){SAVE.fb[id]=1;save()}$('fb').classList.toggle('end',!!S.end);if(mode!='fb'&&mode!='dlg')under=mode;mode='fb';joy=null;drag=null;const ps=song;setSong('title');FB={S,i:-1,cb,ps,n:0,full:''};$('fbtitle').textContent=S.title;$('fb').classList.add('on');fbNext()}
 function fbNext(){FB.i++;const p=FB.S.panels[FB.i];if(!p){$('fb').classList.remove('on');const c=FB.cb;song=FB.ps;step=0;if(AC)nextT=AC.currentTime+.1;FB=null;mode=under;if(c)c();return}$('fbn').textContent=p.who;FB.full=p.txt;FB.n=0;$('fbx').textContent=''}
@@ -882,7 +883,7 @@ $('achb').addEventListener('click',()=>{sfx.tap();openAch()});
 $('achx').addEventListener('click',()=>{$('achv').classList.remove('on');$('title').classList.add('on')});
 
 /* ---------- ACCUEIL : options, crédits ---------- */
-const VERSION='1.17',VNAME='Le chevalier et le corbeau';
+const VERSION='1.17.1',VNAME='Le chevalier et le corbeau';
 let OPT={shake:true,diff:'normal',q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('epargnes_opt')||'{}'))}catch(e){}
 if(OPT.q=='haute')OPT.q='ultra';if(OPT.diff=='facile')OPT.diff='normal';
 function setQL(q){QL=q;LQ=q==0;lowT=0;fEma=16;resize();if(typeof vig!=='undefined'&&vig)makeVig()}
