@@ -27,6 +27,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 </head>
 <body>
+<div id="boot" style="position:fixed;inset:0;background:#120f24;z-index:99;opacity:1;transition:opacity .35s ease;pointer-events:none"></div>
+<script>setTimeout(()=>{const b=document.getElementById("boot");if(b)b.remove()},6000)</script>
 <canvas id="c" aria-label="Zone de jeu"></canvas>
 
 <style>
@@ -39,7 +41,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #tmenu button.sel::after,#tmenu button:hover::after,#tmenu button:focus-visible::after{opacity:0}
 #tmenu button.sel::before,#tmenu button:hover::before,#tmenu button:focus-visible::before{opacity:1}
 #tmenu button.sel,#tmenu button:hover{color:#ffd166}
-#ttag{position:absolute;left:0;right:0;text-align:center;font-style:italic;color:#f0c6d4;font-size:15px;text-shadow:0 2px 0 #000;padding:0 16px}
+#ttag{position:absolute;left:0;right:0;text-align:center;font-style:italic;color:#f0c6d4;font-size:min(15px,3.55vw);white-space:nowrap;text-shadow:0 2px 0 #000;padding:0 8px}
 #title #best{position:absolute;left:0;right:0;text-align:center;font-size:14px;color:#cfc2e8}
 #title .credit{color:#d8cce8;text-shadow:0 2px 0 #000}
 #opt,#cred{background:rgba(8,4,14,.94)}
@@ -984,7 +986,7 @@ $('achb').addEventListener('click',()=>{sfx.tap();openAch()});
 $('achx').addEventListener('click',()=>{$('achv').classList.remove('on');$('title').classList.add('on')});
 
 /* ---------- ACCUEIL : options, crédits ---------- */
-const VERSION='1.26',VNAME=LANG=='en'?'Six New Friends':'Six nouveaux amis';
+const VERSION='1.26.1',VNAME=LANG=='en'?'Six New Friends':'Six nouveaux amis';
 let OPT={shake:true,diff:'normal',q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('epargnes_opt')||'{}'))}catch(e){}
 if(OPT.q=='haute')OPT.q='ultra';if(OPT.diff=='facile')OPT.diff='normal';
 function setQL(q){QL=q;LQ=q==0;lowT=0;fEma=16;resize();if(typeof vig!=='undefined'&&vig)makeVig()}
@@ -994,7 +996,7 @@ function saveOpt(){try{localStorage.setItem('epargnes_opt',JSON.stringify(OPT))}
 function optLabels(){$('ver').textContent='Version '+VERSION+(LANG=='en'?' · “'+VNAME+'”':' · « '+VNAME+' »');$('osnd').textContent=tr('Son : ')+(muted?tr('non'):tr('oui'));$('oshk').textContent=tr("Tremblements de l'écran : ")+(OPT.shake?tr('oui'):tr('non'));$('odel').textContent=tr('Effacer la sauvegarde');$('oq').textContent=tr('Graphismes : ')+({auto:'auto',ultra:'ultra 4K',pixel:tr('pixel rétro'),eco:tr('économie')}[OPT.q]||'auto');$('odel').dataset.c=''}
 $('optb').addEventListener('click',()=>{sfx.tap();optLabels();$('title').classList.remove('on');$('opt').classList.add('on')});
 $('osnd').addEventListener('click',()=>{$('mute').click();optLabels()});
-function setLang(l){OPT.lang=l;saveOpt();location.reload()}
+function setLang(l){OPT.lang=l;saveOpt();let b=$('boot');if(!b){b=document.createElement('div');b.id='boot';b.style.cssText='position:fixed;inset:0;background:#120f24;z-index:99;opacity:0;transition:opacity .25s ease';document.body.appendChild(b)}b.style.pointerEvents='auto';requestAnimationFrame(()=>{b.style.opacity=1;setTimeout(()=>location.reload(),280)})}
 $('lgfr').addEventListener('click',()=>setLang('fr'));$('lgen').addEventListener('click',()=>setLang('en'));
 $('olang').addEventListener('click',()=>setLang(LANG=='en'?'fr':'en'));
 if(!OPT.lang){$('title').classList.remove('on');$('langov').classList.add('on')}
@@ -1420,7 +1422,7 @@ function drawTitle(t){cx=MAIN;cx.setTransform(MAIN.getTransform());
   if(port){const fb=cx.createLinearGradient(0,H*.5,0,H);fb.addColorStop(0,'rgba(7,5,12,0)');fb.addColorStop(.35,'rgba(7,5,12,.55)');fb.addColorStop(1,'rgba(7,5,12,.92)');cx.fillStyle=fb;cx.fillRect(0,H*.5,W,H*.5);if(!LOGO&&TIMG.complete)mkLogo();if(LOGO){const lw=W*.98,lh=lw*LOGO.height/LOGO.width,ly=H*.04+Math.sin(t*.8)*2;cx.imageSmoothingEnabled=false;cx.drawImage(LOGO,W*.01,ly,lw,lh);cx.imageSmoothingEnabled=true}}
   cx.drawImage(vig,0,0,W,H);
   const key=W+'x'+H;if(TL!==key){TL=key;const m=$('tmenu'),tg=$('ttag'),bs=$('best');
-    if(port){const top=H*.55;m.style.left=Math.max(12,W/2-110)+'px';m.style.top=top+'px';tg.style.top=(top+5*46+10)+'px';bs.style.top=(top+5*46+36)+'px';tg.style.display=bs.style.display=''}
+    if(port){const top=H*.55;m.style.left=Math.max(12,W/2-110)+'px';m.style.top=top+'px';tg.style.display=bs.style.display='';const th=tg.offsetHeight||20,ty=Math.min(top+5*46+10,H-46-th-(bs.offsetHeight||0));tg.style.top=ty+'px';bs.style.top=(ty+th+4)+'px'}
     else{m.style.left=Math.max(12,x0+iw*s*.40)+'px';m.style.top=Math.max(10,Math.min(H-250,y0+ih*s*.6))+'px';tg.style.display='none';bs.style.top=(H-60)+'px'}}}
 function draw(time){const md=mode=='dlg'||mode=='fb'?under:mode=='pause'?pauseFrom:mode=='retry'?'duel':mode;$('pause').style.display=(mode!='retry'&&(md=='arena'||md=='duel'))?'block':'none';
   if(md=='duel'&&duel){drawDuel(time);return}
@@ -1524,6 +1526,8 @@ function loop(now){const raw=now-last,dt=Math.min(.033,raw/1000);last=now;
   if(!document.hidden){if(mode=='arena'){if(SLOWT>0){SLOWT-=dt;updA(dt*.35)}else updA(dt)}else if(mode=='duel')updD(dt);else if(mode=='dlg')updDlg(dt);else if(mode=='fb')updFb(dt,now/1000)}
   draw(now/1000);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+{const b=$('boot');let done=false;const go=()=>{if(done)return;done=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(b){b.style.opacity=0;setTimeout(()=>b.remove(),420)}}))};const w=[TIMG].filter(i=>i&&!i.complete);if(w.length){w.forEach(i=>{i.addEventListener('load',go,{once:true});i.addEventListener('error',go,{once:true})});setTimeout(go,1200)}else go()}
+
 }
 </script>
 </body>
