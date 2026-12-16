@@ -479,7 +479,8 @@ try{const o=JSON.parse(localStorage.getItem('epargnes_save')||'{}');if(o.spared)
 SAVE.hero=(()=>{try{return JSON.parse(localStorage.getItem('epargnes_save')||'{}').hero}catch(e){}})()||'valen';heroK=SAVE.hero;
 function save(){try{localStorage.setItem('epargnes_save',JSON.stringify(SAVE))}catch(e){}}
 const DIFF={normal:{n:'Normal',d:'L\'expérience prévue.',hp:1,dmg:1,spawn:1,df:1,xp:1},cauchemar:{n:'Cauchemar',d:'Nuées plus denses et plus féroces. Pour ceux qui n\'ont plus peur.',hp:1.45,dmg:1.4,spawn:1.35,df:1.18,xp:1.08}};
-let NG=0;const DFC={};function DF(){const b=DIFF[OPT.diff]||DIFF.normal;if(!NG)return b;const key=OPT.diff+NG;return DFC[key]||(DFC[key]=Object.assign({},b,{hp:b.hp*(1+.3*NG),dmg:b.dmg*(1+.15*NG),spawn:b.spawn*(1+.1*NG),df:b.df*(1+.05*NG)}))}
+let NG=0;const DFC={};function LATE(){return T<=360?1:Math.min(4,1+(T-360)/60*(OPT.diff=='cauchemar'?.2:.12))}
+function DF(){const b=DIFF[OPT.diff]||DIFF.normal;if(!NG)return b;const key=OPT.diff+NG;return DFC[key]||(DFC[key]=Object.assign({},b,{hp:b.hp*(1+.3*NG),dmg:b.dmg*(1+.15*NG),spawn:b.spawn*(1+.1*NG),df:b.df*(1+.05*NG)}))}
 const SUB={champi:{dmg:.04},fantome:{spd:.05},braise:{dmg:.06},givre:{def:.05},caillou:{def:.08},chouette:{reg:.3},luciole:{mag:.12},armure:{def:.06},miroir:{cad:.05},lapin:{spd:.06},bulle:{xp:.08},cloche:{cad:.05},reine:{dmg:.1,reg:.3},roulette:{xp:.1,cad:.04},cypher:{cad:.08},malakor:{def:.1,dmg:.05},cobalt:{dmg:.12}};
 const SUBN={dmg:['dégâts','+'],spd:['vitesse','+'],def:['dégâts subis','−'],reg:['PV/s','+'],mag:['portée de l\'aimant','+'],cad:['cadence de tir','+'],xp:['expérience','+']};
 function subTxt(k){const S=SUB[k];if(!S)return'';return Object.entries(S).map(([s,v])=>SUBN[s][1]+(s=='reg'?v.toFixed(1)+' ':Math.round(v*100)+' % ')+SUBN[s][0]).join(' · ')}
@@ -530,7 +531,7 @@ const ETALK2={"luciole": "Ne me fais pas de mal… je suis la dernière lumière
 const LVLUP={valen:['Je deviens plus fort… pour toi, Élyra.','Encore un pas.','Je ne reculerai pas.'],asteria:['Mes sorts reviennent.','La magie se souvient de moi.','Concentre-toi…'],remy:['Pas mal, pour un voleur.','Ça, je le garde.','Plus rapide que jamais !'],gideon:['Mon bouclier tient.','Le devoir avant tout.','Je ne faillirai plus.']};
 const LOWHP={valen:'Pas maintenant… Élyra…',asteria:'Concentre-toi, Asteria…',remy:'Aïe. Ça, ça pique.',gideon:'Je tiens… je tiens !'};
 function life(dt){
-  if(T>=waveT){waveT+=60;const R=Math.max(W,H)*.55;const NW=Math.round(24*DF().spawn);for(let i=0;i<NW;i++){const a=i*TAU/NW;E.push({x:P.x+Math.cos(a)*R,y:P.y+Math.sin(a)*R,kind:'blob',hp:(14+T*.13)*DF().hp,r:12,spd:60+T*.12,dmg:8*DF().dmg,col:'#d4537e',flash:0,oc:0,ph:Math.random()*6})}banner={t:'La nuée déferle !',life:2.5};{const V=VOICES.slice();if(heroK=='valen'&&T>360)V.push('Tu t\'approches, petit frère…');WH={t:V[Math.floor(Math.random()*V.length)],life:4.5}};shake=.45;sfx.boss()}
+  if(T>=waveT){waveT+=60;const R=Math.max(W,H)*.55;const NW=Math.round(24*DF().spawn);for(let i=0;i<NW;i++){const a=i*TAU/NW;E.push({x:P.x+Math.cos(a)*R,y:P.y+Math.sin(a)*R,kind:'blob',hp:(14+T*.13)*DF().hp*LATE(),r:12,spd:60+T*.12,dmg:8*DF().dmg,col:'#d4537e',flash:0,oc:0,ph:Math.random()*6})}banner={t:'La nuée déferle !',life:2.5};{const V=VOICES.slice();if(heroK=='valen'&&T>360)V.push('Tu t\'approches, petit frère…');WH={t:V[Math.floor(Math.random()*V.length)],life:4.5}};shake=.45;sfx.boss()}
   talkT-=dt;if(talkT<=0&&AL.length&&!AL.some(a=>a.say)&&!P.say){talkT=rnd(8,14);const a=AL[Math.floor(Math.random()*AL.length)],L=TALK[a.k];if(L&&a.x!=null)a.say={t:RUMOR[a.k]&&Math.random()<.35?RUMOR[a.k]:L[Math.floor(Math.random()*L.length)],life:3.2}}
   for(const a of AL)if(a.say&&(a.say.life-=dt)<=0)a.say=null;
   for(const e of E)if(e.elite){if(!e.said&&(e.x-P.x)**2+(e.y-P.y)**2<260*260){e.said=1;e.say={t:(ETALK2[e.elite]&&Math.random()<.5?ETALK2[e.elite]:ETALK[e.elite])||'…',life:2.6}}if(e.say&&(e.say.life-=dt)<=0)e.say=null}
@@ -554,7 +555,7 @@ function fire(){const tg=nearest(P.x,P.y,460*st.area);if(!tg)return false;const 
   for(const al of AL)if(al.k=='miroir'&&al.x!=null){const c=E.filter(e=>!e.elite&&!e.dead&&e!==tg&&(e.x-al.x)**2+(e.y-al.y)**2<380*380);const t2=c.length?c[Math.floor(Math.random()*c.length)]:tg;for(let i=0;i<st.multi;i++){const a2=Math.atan2(t2.y-al.y,t2.x-al.x)+(i-(st.multi-1)/2)*.16;SH.push({x:al.x,y:al.y,vx:Math.cos(a2)*430,vy:Math.sin(a2)*430,dmg:st.dmg*.75,life:1.1*st.area,pierce:(st.pierce||0)+1,col:'#c8e8ff',r:4,hit:[]})}ring(al.x,al.y,14,'#c8e8ff')}
   if(T-lastShot>.08){sfx.shot();lastShot=T}return true}
 function spawn(){const a=Math.random()*Math.PI*2,R=Math.max(W,H)*.6+40,bat=T>40&&Math.random()<.3;
-  E.push({x:P.x+Math.cos(a)*R,y:P.y+Math.sin(a)*R,kind:bat?'bat':'blob',hp:((bat?8:14)+T*(bat?.08:.13))*DF().hp,r:bat?9:12,spd:(bat?92:52)+T*.12,dmg:(bat?6:8)*DF().dmg,col:bat?'#8b6cd8':'#d4537e',flash:0,oc:0,ph:Math.random()*6})}
+  E.push({x:P.x+Math.cos(a)*R,y:P.y+Math.sin(a)*R,kind:bat?'bat':'blob',hp:((bat?8:14)+T*(bat?.08:.13))*DF().hp*LATE(),r:bat?9:12,spd:(bat?92:52)+T*.12,dmg:(bat?6:8)*DF().dmg,col:bat?'#8b6cd8':'#d4537e',flash:0,oc:0,ph:Math.random()*6})}
 function spawnElite(k){if(!MON[k].boss)hint('elite','<b>Un monstre rare</b> rôde (flèche au bord de l\'écran). Touche-le pour ouvrir un <b>duel</b>.');else hint('boss','<b>Un boss arrive.</b> Même lui peut être épargné… si tu es patient.');const a=Math.random()*Math.PI*2,R=Math.max(W,H)*.55;
   E.push({x:P.x+Math.cos(a)*R,y:P.y+Math.sin(a)*R,elite:k,r:MON[k].boss?22:16,spd:MON[k].boss?50:40,hp:1,flash:0,oc:0,col:MON[k].col});
   if(!MON[k].boss)banner={t:MON[k].name+' rôde dans les parages',life:2.6}}
@@ -891,7 +892,7 @@ $('achb').addEventListener('click',()=>{sfx.tap();openAch()});
 $('achx').addEventListener('click',()=>{$('achv').classList.remove('on');$('title').classList.add('on')});
 
 /* ---------- ACCUEIL : options, crédits ---------- */
-const VERSION='1.21',VNAME='La nuit continue';
+const VERSION='1.22',VNAME='La nuit continue';
 let OPT={shake:true,diff:'normal',q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('epargnes_opt')||'{}'))}catch(e){}
 if(OPT.q=='haute')OPT.q='ultra';if(OPT.diff=='facile')OPT.diff='normal';
 function setQL(q){QL=q;LQ=q==0;lowT=0;fEma=16;resize();if(typeof vig!=='undefined'&&vig)makeVig()}
