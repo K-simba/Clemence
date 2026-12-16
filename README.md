@@ -21,6 +21,8 @@ Aucun téléchargement ni installation.
 - Musique et bruitages générés en direct par le jeu
 - 2 difficultés : Normal et Cauchemar
 - 7 armes à trouver dans les coffres
+- Nouvelle partie + (5 cycles) après une première fin
+- 21 succès et un écran de statistiques
 - Sauvegarde automatique, avec code de secours à exporter / importer
 
 ---

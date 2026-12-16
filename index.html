@@ -109,7 +109,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bcard.sel{border-color:var(--gold);background:#2e2560}
 </style>
 <div id="bst" class="ov"><h2>Bestiaire</h2><p id="bstc"></p><div id="bgrid" class="bgrid"></div><button id="bstx">Retour</button></div>
-<div id="sq" class="ov"><h2>Ton équipe</h2><h3 class="sub">Héros</h3><div id="hgrid" class="hgrid"></div><h3 class="sub" id="sqh">Escouade · jusqu'à 2 monstres épargnés (chacun ajoute son instrument à la musique)</h3><div id="sgrid" class="bgrid"></div><h3 class="sub">Difficulté</h3><div class="diffrow" id="diffr"><button data-d="normal">Normal</button><button data-d="cauchemar">Cauchemar</button></div><div id="diffd"></div><button id="sgo" class="big">Partir</button></div>
+<div id="sq" class="ov"><h2>Ton équipe</h2><h3 class="sub">Héros</h3><div id="hgrid" class="hgrid"></div><h3 class="sub" id="sqh">Escouade · jusqu'à 2 monstres épargnés (chacun ajoute son instrument à la musique)</h3><div id="sgrid" class="bgrid"></div><h3 class="sub">Difficulté</h3><div class="diffrow" id="diffr"><button data-d="normal">Normal</button><button data-d="cauchemar">Cauchemar</button></div><div id="diffd"></div><button id="ngb" style="display:none"></button><button id="sgo" class="big">Partir</button></div>
 <style>
 .sub{margin:6px 0 0;font-size:15px;color:#cfc8f5;font-weight:500;max-width:440px}
 .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(440px,100%)}
@@ -163,7 +163,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 <div id="toast" role="status"></div>
 <div id="hint" role="status" aria-live="polite"></div>
-<div id="achv" class="ov"><h2>Succès</h2><p id="achc" style="margin:0;color:#cfc8f5"></p><div id="achg" class="agrid"></div><button id="achx">Retour</button></div>
+<div id="achv" class="ov"><h2>Succès</h2><div id="stg" class="stats"></div><p id="achc" style="margin:0;color:#cfc8f5"></p><div id="achg" class="agrid"></div><button id="achx">Retour</button></div>
 <div id="duelbar"></div>
 <button id="mute" aria-label="Couper ou remettre le son">Son</button>
 <button id="pause" aria-label="Mettre en pause">II</button>
@@ -478,7 +478,7 @@ try{const o=JSON.parse(localStorage.getItem('epargnes_save')||'{}');if(o.spared)
 SAVE.hero=(()=>{try{return JSON.parse(localStorage.getItem('epargnes_save')||'{}').hero}catch(e){}})()||'valen';heroK=SAVE.hero;
 function save(){try{localStorage.setItem('epargnes_save',JSON.stringify(SAVE))}catch(e){}}
 const DIFF={normal:{n:'Normal',d:'L\'expérience prévue.',hp:1,dmg:1,spawn:1,df:1,xp:1},cauchemar:{n:'Cauchemar',d:'Nuées plus denses et plus féroces. Pour ceux qui n\'ont plus peur.',hp:1.45,dmg:1.4,spawn:1.35,df:1.18,xp:1.08}};
-const DF=()=>DIFF[OPT.diff]||DIFF.normal;
+let NG=0;const DFC={};function DF(){const b=DIFF[OPT.diff]||DIFF.normal;if(!NG)return b;const key=OPT.diff+NG;return DFC[key]||(DFC[key]=Object.assign({},b,{hp:b.hp*(1+.3*NG),dmg:b.dmg*(1+.15*NG),spawn:b.spawn*(1+.1*NG),df:b.df*(1+.05*NG)}))}
 const SUB={champi:{dmg:.04},fantome:{spd:.05},braise:{dmg:.06},givre:{def:.05},caillou:{def:.08},chouette:{reg:.3},luciole:{mag:.12},armure:{def:.06},miroir:{cad:.05},lapin:{spd:.06},bulle:{xp:.08},cloche:{cad:.05},reine:{dmg:.1,reg:.3},roulette:{xp:.1,cad:.04},cypher:{cad:.08},malakor:{def:.1,dmg:.05},cobalt:{dmg:.12}};
 const SUBN={dmg:['dégâts','+'],spd:['vitesse','+'],def:['dégâts subis','−'],reg:['PV/s','+'],mag:['portée de l\'aimant','+'],cad:['cadence de tir','+'],xp:['expérience','+']};
 function subTxt(k){const S=SUB[k];if(!S)return'';return Object.entries(S).map(([s,v])=>SUBN[s][1]+(s=='reg'?v.toFixed(1)+' ':Math.round(v*100)+' % ')+SUBN[s][0]).join(' · ')}
@@ -498,12 +498,12 @@ const UP=[
 
 /* ---------- ÉTAT ---------- */
 let mode='title',T=0,kills=0,banner=null,shake=0,moving=false;
-let combo=0,comboT=-9,waveT=45,talkT=6,dustT=0,openedC=0,runSp=new Set(),CHE=[],INV=[],nextChest=25,lastZap=0,killedE=0,sparedE=0,P,st,E,SH,G,FX,AL=[],nextElite,eliteIdx,bossSpawned,bossIdx=0,bossDone,spawnT,duel=null,joy=null,drag=null,lastShot=0,lastKill=0,lastHit=0;
+let runPot=0,runEnd=0,runSolo=false,curEnd=null,comboT=-9,waveT=45,talkT=6,dustT=0,openedC=0,runSp=new Set(),CHE=[],INV=[],nextChest=25,lastZap=0,killedE=0,sparedE=0,P,st,E,SH,G,FX,AL=[],nextElite,eliteIdx,bossSpawned,bossIdx=0,bossDone,spawnT,duel=null,joy=null,drag=null,lastShot=0,lastKill=0,lastHit=0;
 const keys={};
 function reset(){
   P={x:0,y:0,hp:100,max:100,spd:150,inv:0,lvl:1,xp:0,next:5,mag:70,fx:1};
   st={fireCd:.65,fireT:.3,dmg:10,multi:1,orbit:0,oa:0,area:1,w:{},wt:{}};CHE=[];INV=[];nextChest=25;combo=0;comboT=-9;waveT=60;talkT=6;openedC=0;runSp=new Set();
-  E=[];SH=[];G=[];FX=[];AL=[];ZN=[];T=0;killedE=0;sparedE=0;kills=0;nextElite=20;eliteIdx=0;bossSpawned=false;bossIdx=0;bossDone=false;spawnT=1;duel=null;shake=0;
+  E=[];SH=[];G=[];FX=[];AL=[];ZN=[];T=0;killedE=0;sparedE=0;kills=0;runPot=0;runEnd=0;nextElite=20;eliteIdx=0;bossSpawned=false;bossIdx=0;bossDone=false;spawnT=1;duel=null;shake=0;
   banner={t:'Survis… et choisis qui épargner.',life:3};
 }
 
@@ -564,7 +564,7 @@ function updA(dt){
   let mx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.q||keys.a?1:0),my=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.z||keys.w?1:0);
   if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.hypot(dx,dy);if(l>6){const k=Math.min(1,l/46);mx=dx/l*k;my=dy/l*k}}
   const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}moving=ml>.05;if(Math.abs(mx)>.1)P.fx=mx>0?1:-1;
-  calcAB();if(AB.reg&&P.hp>0)P.hp=Math.min(P.max,P.hp+AB.reg*dt);P.x+=mx*P.spd*AB.spd*dt;P.y+=my*P.spd*AB.spd*dt;if(moving)P.mdir=Math.atan2(my,mx);if(P.atk>0)P.atk-=dt;
+  if(T>=900)unlock('marathon');calcAB();if(AB.reg&&P.hp>0)P.hp=Math.min(P.max,P.hp+AB.reg*dt);P.x+=mx*P.spd*AB.spd*dt;P.y+=my*P.spd*AB.spd*dt;if(moving)P.mdir=Math.atan2(my,mx);if(P.atk>0)P.atk-=dt;
 
   st.fireT-=dt;if(st.fireT<=0)st.fireT=fire()?st.fireCd*AB.cad:.1;
   weapons(dt);chests();life(dt);
@@ -652,10 +652,10 @@ function menu(){const d=duel;d.endure=0;hint('duel','<b>Duel !</b> <b>Combattre<
   bar([['Combattre',fight],['Agir',acts],['Objet',items],['Épargner',spare,d.mercy>=100?'ready':'']])}
 function observe(){const d=duel;d.text='* '+d.m.name+' · PV '+Math.ceil(d.hp)+'/'+d.max+' · Clémence '+d.mercy+' %\n* '+allyTxt(d.k);d.tt=0}
 function acts(){duel.text='* Que veux-tu faire ?';duel.tt=0;bar([['Observer',observe],['Endurer',endure]].concat(duel.m.acts.map((a,i)=>[a[0],()=>doAct(i)])).concat([['Retour',menu]]))}
-function endure(){const d=duel,nm=OPT.diff=='cauchemar',before=P.hp,h=Math.max(4,Math.round(P.max*(nm?rnd(.14,.26):rnd(.06,.16))));P.hp=Math.min(P.max,P.hp+h);const got=Math.round(P.hp-before);d.endure=1;sfx.potion();burst(P.x,P.y-10,'#ff8fa0',6);
+function endure(){runEnd++;if(runEnd>=5)unlock('endure');const d=duel,nm=OPT.diff=='cauchemar',before=P.hp,h=Math.max(4,Math.round(P.max*(nm?rnd(.14,.26):rnd(.06,.16))));P.hp=Math.min(P.max,P.hp+h);const got=Math.round(P.hp-before);d.endure=1;sfx.potion();burst(P.x,P.y-10,'#ff8fa0',6);
   setPhase('say','* '+(heroK=='gideon'?'Gideon lève sa garde et reprend son souffle.':heroK=='remy'?'Remy respire un grand coup. Pas question de tomber ici.':heroK=='asteria'?'Asteria murmure un sort de réconfort.':'Valen serre son écharpe et tient bon.')+'\n* '+(got>0?'Tu récupères '+got+' PV. ':'Tes PV sont déjà au maximum. ')+'Tu encaisseras mieux la prochaine attaque.');bar([])}
 function items(){const d=duel;if(!INV.length){d.text='* Ton sac est vide. Les coffres de la forêt cachent des potions.';d.tt=0;return}const cnt={};for(const p of INV)cnt[p]=(cnt[p]||0)+1;d.text='* Quelle potion ?';d.tt=0;bar(Object.keys(cnt).map(k=>[POT[k].n+' ×'+cnt[k],()=>usePot(k)]).concat([['Retour',menu]]))}
-function usePot(k){const d=duel;if(d.m.boss)unlock('potion');INV.splice(INV.indexOf(k),1);sfx.potion();let t;
+function usePot(k){const d=duel;runPot++;if(d.m.boss)unlock('potion');INV.splice(INV.indexOf(k),1);sfx.potion();let t;
   if(k=='soin'){const h=Math.round(P.max*.4);P.hp=Math.min(P.max,P.hp+h);t='Tu bois la potion de soin. +'+h+' PV.'}
   else if(k=='bouclier'){d.shield=(d.shield||0)+2;t='Un bouclier de lumière t\'entoure. Il bloque 2 coups.'}
   else if(k=='temps'){d.slow=1;t='Le temps ralentit. Les attaques seront plus lentes.'}
@@ -738,31 +738,32 @@ function updD(dt){const d=duel;if(!d)return;d.pt+=dt;d.tt+=dt*85;if(d.shake>0)d.
     s.x=clamp(s.x+kx*170*dt,8,b.w-8);s.y=clamp(s.y+ky*170*dt,8,b.h-8);
     pattern(dt);if(d.sinv>0)d.sinv-=dt;const sx=b.x+s.x,sy=b.y+s.y;
     for(const u of d.bul){u.age+=dt;if(u.h){const a=Math.atan2(sy-u.y,sx-u.x);u.vx+=Math.cos(a)*140*dt;u.vy+=Math.sin(a)*140*dt;const v=Math.hypot(u.vx,u.vy);if(v>120){u.vx*=120/v;u.vy*=120/v}if(u.age>3.5)u.dead=1}if(u.g)u.vy+=u.g*dt;const pu=d.m.boss?1:1+.45*Math.sin(d.pt*2.6+u.ph*.3);u.x0+=u.vx*dt*pu;u.y0+=u.vy*dt*pu;u.x=u.w==2?u.x0+Math.sin(u.age*3+u.ph)*16:u.x0;u.y=u.w==1?u.y0+Math.sin(u.age*5+u.ph)*(u.amp||18):u.y0;
-      if(d.sinv<=0&&(u.x-sx)**2+(u.y-sy)**2<(u.r+4)**2){u.dead=1;if(d.shield>0){d.shield--;d.sinv=.6;sfx.chime();continue}d.sinv=.9;const nm=d.m.boss&&OPT.diff=='cauchemar';P.hp-=Math.round(((d.m.boss?(nm?(d.ph>=2?9:10):11):7)+(nm?(d.ph>=2?.5:1):2)*(d.ph-1))*DF().dmg*AB.def*(d.endure?(OPT.diff=='cauchemar'?.5:.6):1));sfx.soul();if(P.hp<=0){P.hp=0;if(d.m.boss)bossDown();else gameOver();return}}}
+      if(d.sinv<=0&&(u.x-sx)**2+(u.y-sy)**2<(u.r+4)**2){u.dead=1;if(d.shield>0){d.shield--;d.sinv=.6;sfx.chime();continue}d.sinv=.9;d.hitT=(d.hitT||0)+1;const nm=d.m.boss&&OPT.diff=='cauchemar';P.hp-=Math.round(((d.m.boss?(nm?(d.ph>=2?9:10):11):7)+(nm?(d.ph>=2?.5:1):2)*(d.ph-1))*DF().dmg*AB.def*(d.endure?(OPT.diff=='cauchemar'?.5:.6):1));sfx.soul();if(P.hp<=0){P.hp=0;if(d.m.boss)bossDown();else gameOver();return}}}
     d.bul=d.bul.filter(u=>!u.dead&&(u.age<1.6||u.x>b.x-40&&u.x<b.x+b.w+40&&u.y>b.y-40&&u.y<b.y+b.h+40));
     if(d.pt>=(d.m.boss?5.5:3.4)+.4*(d.ph-1)){d.angry=false;d.slow=0;menu()}}}
 function exitDuel(){const d=duel,e=d.ent;e.dead=true;
   if(d.res=='spare'){AL.push({k:d.k,cd:1,x:P.x,y:P.y});sparedE++;runSp.add(d.k);if(!d.m.boss)unlock('first');if(d.k=='reine')unlock('reine');if(['roulette','cypher','malakor'].every(k=>runSp.has(k)))unlock('court');if(ELITES.every(k=>SAVE.spared[k]||k==d.k))unlock('forest');const first=!SAVE.spared[d.k];SAVE.spared[d.k]=(SAVE.spared[d.k]||0)+1;save();banner={t:first?'Nouveau dans le bestiaire : '+d.m.name:d.m.name+' rejoint ton armée',life:3}}
   if(d.res=='kill'){for(let i=0;i<12;i++)G.push({x:P.x+rnd(-90,90),y:P.y+rnd(-90,90),v:d.m.boss?6:3});P.hp=Math.min(P.max,P.hp+20);killedE++;if(killedE-sparedE>=2)banner={t:'La forêt se tait…',life:3}}
-  if(d.m.boss){bossDone=true;CHE.push({x:P.x+70,y:P.y});P.hp=P.max;const own=Object.keys(st.w),av=Object.keys(WEAP).filter(k=>!own.includes(k));let r;if(av.length){const k=av[Math.floor(Math.random()*av.length)];st.w[k]=1;r=WEAP[k].n}else{const k=own[Math.floor(Math.random()*own.length)];st.w[k]++;r=WEAP[k].n+' niv. '+st.w[k]}banner={t:'Victoire ! PV restaurés · Nouvelle arme : '+r,life:4};setTimeout(()=>{sfx.chest();burst(P.x,P.y-10,'#ffd166',16);ring(P.x,P.y,50,'#ffd166')},300)}else if(d.res=='spare'&&INV.length<5&&Math.random()<.35){const p=randPot();INV.push(p);banner={t:d.m.name+' t\'offre : '+POT[p].n,life:3}}
+  if(d.m.boss){if(!d.hitT)unlock('intouch');if(d.k=='reine'&&runSolo)unlock('solo');bossDone=true;CHE.push({x:P.x+70,y:P.y});P.hp=P.max;const own=Object.keys(st.w),av=Object.keys(WEAP).filter(k=>!own.includes(k));let r;if(av.length){const k=av[Math.floor(Math.random()*av.length)];st.w[k]=1;r=WEAP[k].n}else{const k=own[Math.floor(Math.random()*own.length)];st.w[k]++;r=WEAP[k].n+' niv. '+st.w[k]}banner={t:'Victoire ! PV restaurés · Nouvelle arme : '+r,life:4};setTimeout(()=>{sfx.chest();burst(P.x,P.y-10,'#ffd166',16);ring(P.x,P.y,50,'#ffd166')},300)}else if(d.res=='spare'&&INV.length<5&&Math.random()<.35){const p=randPot();INV.push(p);banner={t:d.m.name+' t\'offre : '+POT[p].n,life:3}}
   for(const o of E)if(!o.elite&&(o.x-P.x)**2+(o.y-P.y)**2<160*160)o.dead=true;
   E=E.filter(o=>!o.dead);P.inv=1.5;duel=null;mode='arena';bar(null);setSong(E.some(x=>x.elite&&MON[x.elite].boss)?'boss':'arena');
-  if(d.k=='cobalt'){const F=ending(d.res);say(F.lines,()=>{unlock(F.key);if(OPT.diff=='cauchemar')unlock('nuit');flashback('fin_'+F.key,()=>gameOver(F.t),1)})}else if(d.m.boss&&STORY[d.k]){const S=STORY[d.k];say(d.res=='spare'?[[d.k,S.spare,S.spareE]].concat(S.mem||[]):[[d.k,S.kill,S.killE],['hero',S.after]],()=>{if(d.res=='spare'){if(d.k=='reine')flashback(FB_REINE[heroK]);if(d.k=='malakor'&&heroK=='gideon')flashback('gid_serment')}})}else if(d.res=='spare'&&heroK=='valen')flashback('nid')}
+  if(d.k=='cobalt'){const F=ending(d.res);say(F.lines,()=>{unlock(F.key);curEnd=F.key;if(OPT.diff=='cauchemar')unlock('nuit');if(!runPot)unlock('sanspot');if(SAVE.ach.paix&&SAVE.ach.silence&&SAVE.ach.neutre)unlock('fins');if(NG){unlock('cycle');if(NG>=(SAVE.ngLvl||0))SAVE.ngLvl=Math.min(5,NG)}save();flashback('fin_'+F.key,()=>gameOver(F.t),1)})}else if(d.m.boss&&STORY[d.k]){const S=STORY[d.k];say(d.res=='spare'?[[d.k,S.spare,S.spareE]].concat(S.mem||[]):[[d.k,S.kill,S.killE],['hero',S.after]],()=>{if(d.res=='spare'){if(d.k=='reine')flashback(FB_REINE[heroK]);if(d.k=='malakor'&&heroK=='gideon')flashback('gid_serment')}})}else if(d.res=='spare'&&heroK=='valen')flashback('nid')}
 
 /* ---------- FIN / DÉBUT ---------- */
 function bossDown(){const d=duel;mode='retry';joy=null;bar(null);d.retries=(d.retries||0)+1;$('rtx').textContent='Un nouveau combat commence : tes PV sont restaurés, '+d.m.name+' aussi, et sa Clémence repart de zéro.';$('retry').classList.add('on');sfx.soul()}
 $('rtgo').addEventListener('click',()=>{const d=duel;if(!d)return;sfx.tap();$('retry').classList.remove('on');Object.assign(d,{ph:1,turn:0,hp:d.max,mercy:0,bul:[],angry:false,slow:0,sinv:1,shield:0,endure:0,bk:null,last:-1,trans:0,flash:0,sa:0});P.hp=P.max;mode='duel';menu()});
 $('rtno').addEventListener('click',()=>{sfx.tap();$('retry').classList.remove('on');mode='duel';gameOver()});
 function gameOver(end){$('retry').classList.remove('on');mode='over';HQ=HQ.filter(h=>h.m!='duel');hideHint();duel=null;joy=null;drag=null;bar(null);setSong('over');
-  const score=Math.floor(T)*2+kills*5+AL.length*300+(bossDone?2000:0);let best=0;
+  {const S=SAVE.st=SAVE.st||{runs:0,deaths:0,time:0,kills:0,spared:0,killedE:0,bestT:0,ends:{}};S.runs++;S.time+=T;S.kills+=kills;S.spared+=sparedE;S.killedE+=killedE;S.bestT=Math.max(S.bestT,T);if(curEnd){S.ends[curEnd]=(S.ends[curEnd]||0)+1}else S.deaths++;curEnd=null;if(S.kills>=5000)unlock('mille');save()}
+  const score=Math.round((Math.floor(T)*2+kills*5+AL.length*300+(bossDone?2000:0))*(1+.25*NG));let best=0;
   try{best=+localStorage.getItem('epargnes_best')||0;if(score>best){best=score;localStorage.setItem('epargnes_best',score)}}catch(e){}
   $('overt').textContent=end||(bossDone?'Une belle épopée':"La nuée t'a eu");$('overc').textContent=end?'':CLIFF[Math.floor(Math.random()*CLIFF.length)];
   const it=[['Score',score],['Meilleur',best],['Survie',fmt(T)],['Niveau',P.lvl],['Vaincus',kills],['Épargnés',sparedE]];
   $('stats').innerHTML=it.map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('over').classList.add('on')}
-function start(sq){initAudio();if(AC&&AC.state=='suspended')AC.resume();reset();HEROES[heroK].apply();AL=(sq||[]).map(k=>({k,cd:1}));mode='arena';['title','over','sq','bst'].forEach(i=>$(i).classList.remove('on'));setSong('arena');
+function start(sq){initAudio();if(AC&&AC.state=='suspended')AC.resume();NG=SAVE.ngSel||0;reset();HEROES[heroK].apply();if(NG){const av=Object.keys(WEAP).filter(k=>!st.w[k]);if(av.length)st.w[av[Math.floor(Math.random()*av.length)]]=1}AL=(sq||[]).map(k=>({k,cd:1}));runSolo=!AL.length;mode='arena';['title','over','sq','bst'].forEach(i=>$(i).classList.remove('on'));setSong('arena');
   hint('move','<b>Fais glisser ton doigt</b> n\'importe où pour bouger (ou flèches / ZQSD). Ton héros attaque tout seul. Ramasse les <b>gemmes</b> pour monter de niveau.');
-  SAVE.played=SAVE.played||{};SAVE.played[heroK]=1;save();if(Object.keys(SAVE.played).length>=4)setTimeout(()=>unlock('heroes'),800);const I=INTRO[heroK];SAVE.introH=SAVE.introH||{};if(!SAVE.introH[heroK]){SAVE.introH[heroK]=1;save();say(I,()=>flashback(FB_INTRO[heroK]))}else say([I[2]])}
+  SAVE.played=SAVE.played||{};SAVE.played[heroK]=1;save();if(Object.keys(SAVE.played).length>=4)setTimeout(()=>unlock('heroes'),800);const I=INTRO[heroK];SAVE.introH=SAVE.introH||{};if(NG)say([['hero',"J'ai l'impression d'avoir déjà vécu cette nuit…",{valen:'choc',asteria:'choc',remy:'choc'}],['elyra','Tu es revenu. Cette fois… te souviendras-tu de nous ?',null,'???'],['hero',NG>2?'Encore une fois. Autant de fois qu\'il le faudra.':'Alors je recommence. Et je ferai mieux.','determine']]);else if(!SAVE.introH[heroK]){SAVE.introH[heroK]=1;save();say(I,()=>flashback(FB_INTRO[heroK]))}else say([I[2]])}
 function portrait(k,known){return mk(48,48,g=>{const pi=IMG[k+'_p'];if(pi){g.imageSmoothingEnabled=false;g.drawImage(pi,0,0,48,48)}else{g.imageSmoothingEnabled=false;const c=monSpr(k,30,0);g.drawImage(c,Math.round(24-c.width/2),Math.round(25-c.height/2))}if(!known){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#3a3270';g.fillRect(0,0,96,96)}})}
 function openBest(){const g=$('bgrid');g.innerHTML='';let n=0;
   for(const k of ORDER){const m=MON[k],sp=SAVE.spared[k]||0,seen=SAVE.seen[k],best=m.acts.reduce((a,b)=>b[1]>a[1]?b:a);if(sp)n++;
@@ -779,7 +780,9 @@ function openSquad(){const ks=ORDER.filter(k=>SAVE.spared[k]);squad=squad.filter
   ['title','over'].forEach(i=>$(i).classList.remove('on'));diffUI();$('sq').classList.add('on')}
 $('sgrid').addEventListener('click',ev=>{const b=ev.target.closest('.bcard');if(!b)return;const k=b.dataset.k;if(squad.includes(k))squad=squad.filter(x=>x!==k);else{if(squad.length>=2)squad.shift();squad.push(k)}sfx.tap();for(const c of $('sgrid').children)c.classList.toggle('sel',squad.includes(c.dataset.k))});
 $('sgo').addEventListener('click',()=>start(squad.slice()));
-function diffUI(){for(const b of $('diffr').children)b.classList.toggle('sel',b.dataset.d==OPT.diff);$('diffd').textContent=DF().d}
+function ngMax(){return Math.min(5,(SAVE.ngLvl||0)+1)}
+function diffUI(){for(const b of $('diffr').children)b.classList.toggle('sel',b.dataset.d==OPT.diff);const ok=SAVE.ach&&(SAVE.ach.paix||SAVE.ach.silence||SAVE.ach.neutre);$('ngb').style.display=ok?'block':'none';if(!ok)SAVE.ngSel=0;const c=SAVE.ngSel||0;$('ngb').textContent=c?'Nouvelle partie + : cycle '+c:'Nouvelle partie + : non';$('ngb').classList.toggle('sel',!!c);$('diffd').textContent=(DIFF[OPT.diff]||DIFF.normal).d+(c?' Cycle '+c+' : monstres plus résistants, une arme offerte au départ.':'')}
+$('ngb').addEventListener('click',()=>{SAVE.ngSel=((SAVE.ngSel||0)+1)%(ngMax()+1);save();sfx.tap();diffUI()});
 $('diffr').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;OPT.diff=b.dataset.d;saveOpt();sfx.tap();diffUI()});
 $('hgrid').addEventListener('click',ev=>{const b=ev.target.closest('.hcard');if(!b)return;heroK=b.dataset.h;SAVE.hero=heroK;save();sfx.tap();for(const c of $('hgrid').children)c.classList.toggle('sel',c.dataset.h==heroK)});
 $('play').addEventListener('click',openSquad);$('again').addEventListener('click',openSquad);
@@ -795,7 +798,7 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?
 /* ---------- DIALOGUES ---------- */
 let under='arena',DQ=[],DCB=null,DL=null;const PORC={};
 function porURL(k,e){if(k=='journal')return PORC.journal||(PORC.journal=mk(48,48,g=>{g.fillStyle='#000';g.fillRect(0,0,48,48);g.fillStyle='#e8d5a8';g.beginPath();g.moveTo(9,6);g.lineTo(39,5);g.lineTo(41,42);g.lineTo(30,40);g.lineTo(22,43);g.lineTo(8,41);g.closePath();g.fill();g.fillStyle='#8a6a3a';for(let y=12;y<38;y+=5)g.fillRect(13,y,22-(y%3)*3,1.5);g.fillStyle='#4a90b0';g.fillRect(30,33,6,2)}).toDataURL());if(e&&SPRD[k+'_p_'+e])return SPRD[k+'_p_'+e];if(SPRD[k+'_p'])return SPRD[k+'_p'];return PORC[k]||(PORC[k]=portrait(k,true).toDataURL())}
-function encounter(e){const S=STORY[e.elite];if(S&&S.intro){e.spd=0;SAVE.meet=SAVE.meet||{};const n=SAVE.meet[e.elite]||0;SAVE.meet[e.elite]=n+1;save();const IN=n&&INTRO2[e.elite]?INTRO2[e.elite][Math.min(n,2)-1]:S.intro;const go=()=>say(IN,()=>startDuel(e));go()}else startDuel(e)}
+function encounter(e){const S=STORY[e.elite];if(S&&S.intro){e.spd=0;SAVE.meet=SAVE.meet||{};const n=SAVE.meet[e.elite]||0;SAVE.meet[e.elite]=n+1;save();const IN=n&&INTRO2[e.elite]?INTRO2[e.elite][Math.min(n,2)-1]:S.intro;const NGL={cobalt:[['cobalt','Encore toi… Combien de fois devrons-nous revivre cette nuit ?']],reine:[['reine','Tes pas… je les ai déjà entendus. Plusieurs fois.']]};const go=()=>say(NG&&NGL[e.elite]?NGL[e.elite].concat(IN):IN,()=>startDuel(e));go()}else startDuel(e)}
 function say(lines,cb){if(mode!='dlg')under=mode;mode='dlg';joy=null;drag=null;DQ=lines.slice();DCB=cb||null;nextLine()}
 function nextLine(){const l=DQ.shift();let tx=l&&l[1];if(tx&&typeof tx=='object')tx=heroK in tx?tx[heroK]:tx._;if(l&&tx==null){nextLine();return}if(!l){$('dlg').classList.remove('on');DL=null;mode=under;const c=DCB;DCB=null;if(c)c();return}
   const k=l[0]=='hero'?heroK:l[0];let ex=l[2];if(ex&&typeof ex=='object')ex=heroK in ex?ex[heroK]:ex._;$('dlgp').src=porURL(k,ex);$('dlgn').textContent=l[3]||(HEROES[k]?HEROES[k].name:MON[k]?MON[k].name:{elyra:'Élyra'}[k]||k);$('dlg').classList.toggle('mem',k=='elyra');$('dlg').classList.toggle('pg',k=='journal');DL={k,full:tx,n:0};$('dlgt').textContent='';$('dlg').classList.add('on')}
@@ -869,7 +872,7 @@ function updFb(dt,t){if(!FB)return;const p=FB.S.panels[FB.i];if(p){FG.save();p.d
 $('fb').addEventListener('pointerdown',ev=>{ev.stopPropagation();fbAdv()});
 
 /* ---------- SUCCÈS ---------- */
-const ACH={nuit:{n:'Cauchemar apprivoisé',d:'Atteindre une fin en difficulté Cauchemar.'},first:{n:'Première clémence',d:'Épargner un monstre rare.'},forest:{n:'Ami de la forêt',d:'Épargner les 12 monstres rares.'},reine:{n:'La Reine se souvient',d:'Épargner la Reine des Nuées.'},court:{n:'Cour apaisée',d:'Épargner Roulette, Cypher et Malakor dans une même partie.'},paix:{n:'La lumière revient',d:'Obtenir la fin pacifiste.'},silence:{n:'Le nouveau Roi',d:'Obtenir la fin du silence.'},neutre:{n:'Une aube grise',d:'Obtenir la fin neutre.'},combo100:{n:'Tempête de lames',d:'Atteindre un combo ×100.'},chests:{n:'Chasseur de trésors',d:'Ouvrir 5 coffres dans une même partie.'},army:{n:'Grande famille',d:'Avoir 8 alliés en même temps.'},potion:{n:'Bien préparé',d:'Utiliser une potion contre un boss.'},heroes:{n:'Les quatre rebelles',d:'Jouer avec chacun des 4 héros.'}};
+const ACH={sanspot:{n:'Sans filet',d:'Atteindre une fin sans utiliser de potion.'},fins:{n:'Toutes les voies',d:'Obtenir les 3 fins.'},cycle:{n:'Le cycle recommence',d:'Atteindre une fin en Nouvelle partie +.'},endure:{n:'Tenir bon',d:'Utiliser Endurer 5 fois dans une même partie.'},marathon:{n:'Marathon nocturne',d:'Survivre 15 minutes dans une même partie.'},intouch:{n:'Intouchable',d:'Vaincre ou épargner un boss sans être touché en duel.'},solo:{n:'Seul contre la nuée',d:'Terminer le duel de la Reine en partant sans allié.'},mille:{n:'Nuée dissipée',d:'Vaincre 5 000 monstres au total.'},nuit:{n:'Cauchemar apprivoisé',d:'Atteindre une fin en difficulté Cauchemar.'},first:{n:'Première clémence',d:'Épargner un monstre rare.'},forest:{n:'Ami de la forêt',d:'Épargner les 12 monstres rares.'},reine:{n:'La Reine se souvient',d:'Épargner la Reine des Nuées.'},court:{n:'Cour apaisée',d:'Épargner Roulette, Cypher et Malakor dans une même partie.'},paix:{n:'La lumière revient',d:'Obtenir la fin pacifiste.'},silence:{n:'Le nouveau Roi',d:'Obtenir la fin du silence.'},neutre:{n:'Une aube grise',d:'Obtenir la fin neutre.'},combo100:{n:'Tempête de lames',d:'Atteindre un combo ×100.'},chests:{n:'Chasseur de trésors',d:'Ouvrir 5 coffres dans une même partie.'},army:{n:'Grande famille',d:'Avoir 8 alliés en même temps.'},potion:{n:'Bien préparé',d:'Utiliser une potion contre un boss.'},heroes:{n:'Les quatre rebelles',d:'Jouer avec chacun des 4 héros.'}};
 function unlock(id){SAVE.ach=SAVE.ach||{};if(SAVE.ach[id]||!ACH[id])return;SAVE.ach[id]=1;save();toast('Succès débloqué : '+ACH[id].n);sfx.chest()}
 let HQ=[],hintT=null,hintOn=false,hintM=null;
 const HDUEL=['duel','pot','dodge'];function hint(id,html){return;SAVE.tuto=SAVE.tuto||{};if(SAVE.tuto[id]||HQ.some(h=>h.id==id))return;HQ.push({id,html,m:HDUEL.includes(id)?'duel':'arena'})}
@@ -878,12 +881,12 @@ function hideHint(){$('hint').classList.remove('show');clearTimeout(hintT);setTi
 $('hint').addEventListener('pointerdown',ev=>{ev.stopPropagation();hideHint()});
 setInterval(()=>{if(hintOn&&hintM&&mode!=hintM){hintM=null;hideHint()}showHint()},400);
 let toastT=null;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),3200)}
-function openAch(){SAVE.ach=SAVE.ach||{};const ks=Object.keys(ACH),n=ks.filter(k=>SAVE.ach[k]).length;$('achc').textContent=n+' / '+ks.length+' succès';$('achg').innerHTML=ks.map(k=>`<div class="acard${SAVE.ach[k]?' got':''}"><b>${SAVE.ach[k]?'★ ':'☆ '}${ACH[k].n}</b><span>${ACH[k].d}</span></div>`).join('');$('title').classList.remove('on');$('achv').classList.add('on')}
+function openAch(){const S=SAVE.st||{runs:0,deaths:0,time:0,kills:0,spared:0,killedE:0,bestT:0,ends:{}},E=S.ends||{};const it=[['Parties',S.runs],['Temps de jeu',Math.floor(S.time/3600)+' h '+String(Math.floor(S.time/60)%60).padStart(2,'0')],['Meilleure survie',fmt(S.bestT)],['Monstres vaincus',S.kills],['Épargnés en duel',S.spared],['Vaincus en duel',S.killedE],['Fins pacifistes',E.paix||0],['Fins du silence',E.silence||0],['Fins neutres',E.neutre||0],['Cycle NG+ max',SAVE.ngLvl||0]];$('stg').innerHTML=it.map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');SAVE.ach=SAVE.ach||{};const ks=Object.keys(ACH),n=ks.filter(k=>SAVE.ach[k]).length;$('achc').textContent=n+' / '+ks.length+' succès';$('achg').innerHTML=ks.map(k=>`<div class="acard${SAVE.ach[k]?' got':''}"><b>${SAVE.ach[k]?'★ ':'☆ '}${ACH[k].n}</b><span>${ACH[k].d}</span></div>`).join('');$('title').classList.remove('on');$('achv').classList.add('on')}
 $('achb').addEventListener('click',()=>{sfx.tap();openAch()});
 $('achx').addEventListener('click',()=>{$('achv').classList.remove('on');$('title').classList.add('on')});
 
 /* ---------- ACCUEIL : options, crédits ---------- */
-const VERSION='1.19.2',VNAME='Le bal des alliées';
+const VERSION='1.20',VNAME='Le cycle recommence';
 let OPT={shake:true,diff:'normal',q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('epargnes_opt')||'{}'))}catch(e){}
 if(OPT.q=='haute')OPT.q='ultra';if(OPT.diff=='facile')OPT.diff='normal';
 function setQL(q){QL=q;LQ=q==0;lowT=0;fEma=16;resize();if(typeof vig!=='undefined'&&vig)makeVig()}
